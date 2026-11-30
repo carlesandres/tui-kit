@@ -164,6 +164,16 @@ describe("defineTheme rejects", () => {
 		]);
 	});
 
+	test("an extension of an extension, asking for a complete theme", () => {
+		expect(issuesFor({ extends: { extends: defaultDark }, accent: "#ffaa00" })).toEqual([
+			{
+				kind: "malformed",
+				token: "extends",
+				message: 'malformed token "extends": expected a complete theme, got an extension (pass it through defineTheme first)',
+			},
+		]);
+	});
+
 	test("an extension of an incomplete theme, naming what the base lacks", () => {
 		const base = completeTheme();
 		delete base.warning;

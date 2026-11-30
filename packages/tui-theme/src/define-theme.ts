@@ -54,6 +54,10 @@ export function defineTheme(input: ThemeInput): Theme {
 	if (!isRecord(base)) {
 		throw new ThemeError([malformed("extends", "a complete theme", base)]);
 	}
+	if ("extends" in base) {
+		const message = 'malformed token "extends": expected a complete theme, got an extension (pass it through defineTheme first)';
+		throw new ThemeError([{ kind: "malformed", token: "extends", message }]);
+	}
 	return validate(mergeOver(base, changes), []);
 }
 
