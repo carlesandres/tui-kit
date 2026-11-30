@@ -1,6 +1,6 @@
 # Issue tracker: Linear
 
-Issues, specs and tickets for this repo live in Linear: team `16protons` (`16P`), project `tui-kit`. Use the Linear MCP tools for all operations. Never use `gh issue`, and never write spec or ticket files in the repo.
+Issues, specs and tickets for this repo live in Linear: team `Tui-kit` (`TUI`), with identifiers like `TUI-12`. Each piece of work sits in a project of that team, such as `First version`. Use the Linear MCP tools for all operations. Never use `gh issue`, and never write spec or ticket files in the repo.
 
 The `linear` skill holds the rules for writing and working issues. Load it before any operation below; where this file and that skill disagree, the skill wins.
 
@@ -39,7 +39,7 @@ Create a Linear issue as above.
 
 ## When a skill says "fetch the relevant ticket"
 
-Read it as in **Read an issue** above. The user will normally pass an identifier such as `16P-123` or a Linear URL.
+Read it as in **Read an issue** above. The user will normally pass an identifier such as `TUI-12` or a Linear URL.
 
 ## Wayfinding operations
 
