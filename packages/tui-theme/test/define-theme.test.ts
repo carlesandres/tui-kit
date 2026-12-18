@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { defaultDark, defineTheme, ThemeError, type Theme, type ThemeIssue } from "../src/index.ts";
+import { defaultDark, defineTheme, ThemeError, type ThemeInput, type ThemeIssue } from "../src/index.ts";
 
 /** A plain, writable copy of a complete theme, to break on purpose. */
 function completeTheme(): Record<string, any> {
@@ -9,7 +9,7 @@ function completeTheme(): Record<string, any> {
 /** Runs `defineTheme` on input the type system would reject, and returns the issues it reports. */
 function issuesFor(input: unknown): ThemeIssue[] {
 	try {
-		defineTheme(input as Theme);
+		defineTheme(input as ThemeInput);
 	} catch (error) {
 		expect(error).toBeInstanceOf(ThemeError);
 		return [...(error as ThemeError).issues];
@@ -23,14 +23,29 @@ describe("defineTheme accepts", () => {
 		expect(theme).toEqual(defaultDark);
 	});
 
+	test("an extension of a complete theme, changing only some tokens", () => {
+		const theme = defineTheme({
+			extends: defaultDark,
+			accent: "#ffaa00",
+			panel: { bg: "#202020" },
+			title: { emphasis: ["bold", "underline"] },
+		});
+
+		expect(theme.accent).toBe("#ffaa00");
+		expect(theme.panel).toEqual({ ...defaultDark.panel, bg: "#202020" });
+		expect(theme.title).toEqual({ color: defaultDark.title.color, emphasis: ["bold", "underline"] });
+		expect(theme.overlay).toEqual(defaultDark.overlay);
+		expect(theme.mode).toBe("dark");
+	});
+
 	test("upper-case hex, and a translucent scrim", () => {
-		const theme = defineTheme({ ...defaultDark, accent: "#FFAA00", scrim: "#00000080" });
+		const theme = defineTheme({ extends: defaultDark, accent: "#FFAA00", scrim: "#00000080" });
 		expect(theme.accent).toBe("#FFAA00");
 		expect(theme.scrim).toBe("#00000080");
 	});
 
 	test("and returns a theme that cannot be changed afterwards", () => {
-		const theme = defineTheme(completeTheme() as Theme);
+		const theme = defineTheme({ extends: defaultDark });
 		expect(Object.isFrozen(theme)).toBe(true);
 		expect(Object.isFrozen(theme.panel)).toBe(true);
 		expect(Object.isFrozen(theme.title.emphasis)).toBe(true);
@@ -49,7 +64,7 @@ describe("defineTheme rejects", () => {
 		]);
 	});
 
-	test("unknown tokens, by name", () => {
+	test("unknown tokens, with a did-you-mean hint", () => {
 		const theme = completeTheme();
 		theme.panel.mutted = "#ffffff";
 		theme.borderstrong = "#ffffff";
@@ -58,13 +73,40 @@ describe("defineTheme rejects", () => {
 		expect(issues).toContainEqual({
 			kind: "unknown",
 			token: "panel.mutted",
-			message: 'unknown token "panel.mutted"',
+			suggestion: "panel.muted",
+			message: 'unknown token "panel.mutted" (did you mean "panel.muted"?)',
 		});
 		expect(issues).toContainEqual({
 			kind: "unknown",
 			token: "borderstrong",
-			message: 'unknown token "borderstrong"',
+			suggestion: "borderStrong",
+			message: 'unknown token "borderstrong" (did you mean "borderStrong"?)',
 		});
+	});
+
+	test("the field names a theme author is likely to try, pointing at the real one", () => {
+		const theme = completeTheme();
+		theme.panel.background = theme.panel.bg;
+		delete theme.panel.bg;
+
+		const issues = issuesFor(theme);
+		expect(issues).toContainEqual(expect.objectContaining({ token: "panel.background", suggestion: "panel.bg" }));
+		expect(issues).toContainEqual(expect.objectContaining({ kind: "missing", token: "panel.bg" }));
+	});
+
+	test("an unknown token with nothing close to it, without a hint", () => {
+		const issues = issuesFor({ ...completeTheme(), sparkle: "#ffffff" });
+		expect(issues).toEqual([{ kind: "unknown", token: "sparkle", message: 'unknown token "sparkle"' }]);
+	});
+
+	test("unknown tokens in an extension too", () => {
+		const issues = issuesFor({ extends: defaultDark, sucess: "#00ff00" });
+		expect(issues).toEqual([expect.objectContaining({ kind: "unknown", token: "sucess", suggestion: "success" })]);
+	});
+
+	test("a misspelt `extends`, suggesting it", () => {
+		const issues = issuesFor({ extend: defaultDark, accent: "#ffaa00" });
+		expect(issues).toContainEqual(expect.objectContaining({ kind: "unknown", token: "extend", suggestion: "extends" }));
 	});
 
 	test.each([
@@ -74,18 +116,18 @@ describe("defineTheme rejects", () => {
 		["a non-hex digit", "#ffaa0g"],
 		["a number", 0xffaa00],
 	])("a malformed colour (%s), by name", (_label, value) => {
-		const issues = issuesFor({ ...defaultDark, accent: value });
+		const issues = issuesFor({ extends: defaultDark, accent: value });
 		expect(issues).toEqual([expect.objectContaining({ kind: "malformed", token: "accent" })]);
 		expect(issues[0]?.message).toStartWith('malformed token "accent": expected a hex colour');
 	});
 
 	test("a malformed colour inside a surface, by its full name", () => {
-		const issues = issuesFor({ ...defaultDark, selection: { ...defaultDark.selection, text: "white" } });
+		const issues = issuesFor({ extends: defaultDark, selection: { text: "white" } });
 		expect(issues).toEqual([expect.objectContaining({ kind: "malformed", token: "selection.text" })]);
 	});
 
 	test("a surface that is not an object", () => {
-		const issues = issuesFor({ ...defaultDark, panel: "#1e2128" });
+		const issues = issuesFor({ extends: defaultDark, panel: "#1e2128" });
 		expect(issues).toEqual([
 			{
 				kind: "malformed",
@@ -96,24 +138,46 @@ describe("defineTheme rejects", () => {
 	});
 
 	test("a mode other than dark or light", () => {
-		const issues = issuesFor({ ...defaultDark, mode: "dim" });
+		const issues = issuesFor({ extends: defaultDark, mode: "dim" });
 		expect(issues).toEqual([expect.objectContaining({ kind: "malformed", token: "mode" })]);
 	});
 
-	test("unknown emphasis, listing the allowed values", () => {
-		const issues = issuesFor({ ...defaultDark, strong: { ...defaultDark.strong, emphasis: ["bolt"] } });
+	test("unknown emphasis, with a hint", () => {
+		const issues = issuesFor({ extends: defaultDark, strong: { emphasis: ["bolt"] } });
 		expect(issues).toEqual([
 			{
 				kind: "malformed",
 				token: "strong.emphasis",
-				message: 'malformed token "strong.emphasis": unknown emphasis "bolt" (use one of bold, dim, italic, underline)',
+				message: 'malformed token "strong.emphasis": unknown emphasis "bolt" (did you mean "bold"?)',
 			},
 		]);
 	});
 
 	test("emphasis that is not a list", () => {
-		const issues = issuesFor({ ...defaultDark, title: { ...defaultDark.title, emphasis: "bold" } });
+		const issues = issuesFor({ extends: defaultDark, title: { emphasis: "bold" } });
 		expect(issues).toEqual([expect.objectContaining({ kind: "malformed", token: "title.emphasis" })]);
+	});
+
+	test("an extension of something that is not a theme", () => {
+		expect(issuesFor({ extends: undefined, accent: "#ffaa00" })).toEqual([
+			expect.objectContaining({ kind: "malformed", token: "extends" }),
+		]);
+	});
+
+	test("an extension of an extension, asking for a complete theme", () => {
+		expect(issuesFor({ extends: { extends: defaultDark }, accent: "#ffaa00" })).toEqual([
+			{
+				kind: "malformed",
+				token: "extends",
+				message: 'malformed token "extends": expected a complete theme, got an extension (pass it through defineTheme first)',
+			},
+		]);
+	});
+
+	test("an extension of an incomplete theme, naming what the base lacks", () => {
+		const base = completeTheme();
+		delete base.warning;
+		expect(issuesFor({ extends: base })).toEqual([expect.objectContaining({ kind: "missing", token: "warning" })]);
 	});
 
 	test("every problem at once, listed in the error message", () => {
@@ -124,14 +188,14 @@ describe("defineTheme rejects", () => {
 
 		const error = (() => {
 			try {
-				defineTheme(theme as Theme);
+				defineTheme(theme as ThemeInput);
 			} catch (caught) {
 				return caught as ThemeError;
 			}
 			throw new Error("expected defineTheme to reject the theme");
 		})();
 		expect(error.issues).toHaveLength(3);
-		expect(error.message).toContain('unknown token "pannel"');
+		expect(error.message).toContain('unknown token "pannel" (did you mean "panel"?)');
 		expect(error.message).toContain('missing token "error"');
 		expect(error.message).toContain('malformed token "accent"');
 	});

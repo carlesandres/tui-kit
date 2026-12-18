@@ -24,8 +24,12 @@ Why each of these was chosen over the alternatives is in [docs/philosophy.md](do
 ```ts
 import { defaultDark, defineTheme } from "@carlesandres/tui-theme";
 
-// Start from the official dark theme and change one token.
-const dusk = defineTheme({ ...defaultDark, accent: "#ffb86c" });
+// Extend a complete theme and change only what differs.
+const dusk = defineTheme({
+	extends: defaultDark,
+	accent: "#ffb86c",
+	panel: { bg: "#1a1c24" },
+});
 ```
 
 A theme holds:
@@ -37,7 +41,7 @@ A theme holds:
 - `border` and `borderStrong`.
 - `scrim`, the dimmed backdrop behind an overlay.
 
-Colours are exact hex values: `#rrggbb`, or `#rrggbbaa` when a colour needs transparency. `defineTheme` accepts a theme only when it is complete. Otherwise it throws a `ThemeError` that names every missing, unknown or malformed token.
+Colours are exact hex values: `#rrggbb`, or `#rrggbbaa` when a colour needs transparency. `defineTheme` accepts a theme only when it is complete, directly or through `extends`. Otherwise it throws a `ThemeError` that names every missing, unknown or malformed token, with a "did you mean" hint for typos.
 
 ## Development
 

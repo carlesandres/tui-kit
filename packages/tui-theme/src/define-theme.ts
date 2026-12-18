@@ -12,10 +12,19 @@ import {
 	type Theme,
 } from "./tokens.ts";
 
+/** A variation of a complete theme: `extends` names the base, and every other token is optional. */
+export type ThemeExtension = { readonly extends: Theme } & {
+	readonly [K in keyof Theme]?: Theme[K] extends SurfaceTokens | TextStyleTokens ? Partial<Theme[K]> : Theme[K];
+};
+
+export type ThemeInput = Theme | ThemeExtension;
+
 export interface ThemeIssue {
 	readonly kind: "missing" | "unknown" | "malformed";
 	/** The token's name as a path, such as `panel.muted`. */
 	readonly token: string;
+	/** For an unknown token, the token that was probably meant. */
+	readonly suggestion?: string;
 	readonly message: string;
 }
 
@@ -31,22 +40,45 @@ export class ThemeError extends Error {
 }
 
 /**
- * Accepts a theme only when it is complete.
+ * Accepts a theme only when it is complete, either directly or by extending a complete theme.
  * Missing, unknown and malformed tokens are reported by name in a `ThemeError`.
  */
-export function defineTheme(input: Theme): Theme {
+export function defineTheme(input: ThemeInput): Theme {
 	if (!isRecord(input)) {
 		throw new ThemeError([malformed("theme", "an object", input)]);
 	}
-	return validate(input);
+	if (!("extends" in input)) {
+		return validate(input, ["extends"]);
+	}
+	const { extends: base, ...changes } = input;
+	if (!isRecord(base)) {
+		throw new ThemeError([malformed("extends", "a complete theme", base)]);
+	}
+	if ("extends" in base) {
+		const message = 'malformed token "extends": expected a complete theme, got an extension (pass it through defineTheme first)';
+		throw new ThemeError([{ kind: "malformed", token: "extends", message }]);
+	}
+	return validate(mergeOver(base, changes), []);
 }
 
-function validate(record: Record<string, unknown>): Theme {
+/** Applies a partial theme over a base, one level deep, so a surface can change a single field. */
+function mergeOver(base: Record<string, unknown>, changes: Record<string, unknown>): Record<string, unknown> {
+	const merged: Record<string, unknown> = { ...base };
+	for (const [key, value] of Object.entries(changes)) {
+		if (value === undefined) continue;
+		const baseValue = base[key];
+		merged[key] = isRecord(baseValue) && isRecord(value) ? { ...baseValue, ...value } : value;
+	}
+	return merged;
+}
+
+function validate(record: Record<string, unknown>, extraTopLevelNames: readonly string[]): Theme {
 	const issues: ThemeIssue[] = [];
+	const tokenNames = Object.keys(THEME_SCHEMA);
 
 	for (const key of Object.keys(record)) {
 		if (!Object.hasOwn(THEME_SCHEMA, key)) {
-			issues.push(unknown(key));
+			issues.push(unknown(key, suggest(key, [...tokenNames, ...extraTopLevelNames])));
 		}
 	}
 
@@ -91,7 +123,9 @@ function checkGroup(
 	}
 	for (const name of Object.keys(value)) {
 		if (!fields.includes(name)) {
-			issues.push(unknown(`${key}.${name}`));
+			const hint = FIELD_ALIASES[name];
+			const suggestion = hint !== undefined && fields.includes(hint) ? hint : suggest(name, fields);
+			issues.push(unknown(`${key}.${name}`, suggestion === undefined ? undefined : `${key}.${suggestion}`));
 		}
 	}
 	for (const name of fields) {
@@ -104,6 +138,15 @@ function checkGroup(
 		}
 	}
 }
+
+/** Names people are likely to reach for, mapped to the field they mean. */
+const FIELD_ALIASES: Readonly<Record<string, string>> = {
+	background: "bg",
+	foreground: "text",
+	fg: "text",
+	mutedText: "muted",
+	colour: "color",
+};
 
 const HEX_COLOR = /^#(?:[0-9a-f]{6}|[0-9a-f]{8})$/i;
 
@@ -120,17 +163,50 @@ function checkEmphasis(issues: ThemeIssue[], path: string, value: unknown): void
 	}
 	for (const entry of value) {
 		if (!isEmphasis(entry)) {
+			const hint = typeof entry === "string" ? suggest(entry, EMPHASES) : undefined;
+			const advice = hint === undefined ? `use one of ${EMPHASES.join(", ")}` : `did you mean "${hint}"?`;
 			issues.push({
 				kind: "malformed",
 				token: path,
-				message: `malformed token "${path}": unknown emphasis ${show(entry)} (use one of ${EMPHASES.join(", ")})`,
+				message: `malformed token "${path}": unknown emphasis ${show(entry)} (${advice})`,
 			});
 		}
 	}
 }
 
-function unknown(token: string): ThemeIssue {
-	return { kind: "unknown", token, message: `unknown token "${token}"` };
+/** The closest name within a small edit distance, ignoring case; used for "did you mean" hints. */
+function suggest(name: string, candidates: readonly string[]): string | undefined {
+	const lower = name.toLowerCase();
+	let best: string | undefined;
+	let bestDistance = Math.max(1, Math.floor(name.length / 3)) + 1;
+	for (const candidate of candidates) {
+		const distance = editDistance(lower, candidate.toLowerCase());
+		if (distance < bestDistance) {
+			best = candidate;
+			bestDistance = distance;
+		}
+	}
+	return best;
+}
+
+function editDistance(a: string, b: string): number {
+	let previous = Array.from({ length: b.length + 1 }, (_, index) => index);
+	for (let i = 1; i <= a.length; i++) {
+		const current = [i];
+		for (let j = 1; j <= b.length; j++) {
+			const substitution = (previous[j - 1] ?? 0) + (a[i - 1] === b[j - 1] ? 0 : 1);
+			current[j] = Math.min((previous[j] ?? 0) + 1, (current[j - 1] ?? 0) + 1, substitution);
+		}
+		previous = current;
+	}
+	return previous[b.length] ?? 0;
+}
+
+function unknown(token: string, suggestion: string | undefined): ThemeIssue {
+	const message = `unknown token "${token}"`;
+	return suggestion === undefined
+		? { kind: "unknown", token, message }
+		: { kind: "unknown", token, suggestion, message: `${message} (did you mean "${suggestion}"?)` };
 }
 
 function malformed(token: string, expected: string, got: unknown): ThemeIssue {
