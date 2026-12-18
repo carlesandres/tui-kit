@@ -26,7 +26,7 @@ The principles tui-kit follows, the options considered for each, and why each ch
 
 ## An installed library, not copied code
 
-**Choice:** apps install tui-kit as a dependency, unlike shadcn/ui, which copies component source into each app.
+**Choice:** apps install tui-kit as a dependency instead of copying component source into each app.
 
 **Options considered:**
 
