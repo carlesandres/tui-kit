@@ -4,7 +4,7 @@
 
 ### Issue tracker
 
-Issues, specs and tickets live in Linear (team 16protons, project tui-kit), never in GitHub Issues or files in this repo. See `docs/agents/issue-tracker.md`.
+Issues, specs and tickets live in Linear (team Tui-kit, key TUI), never in GitHub Issues or files in this repo. See `docs/agents/issue-tracker.md`.
 
 ### Triage labels
 

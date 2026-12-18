@@ -1,0 +1,19 @@
+# dependencies
+node_modules/
+
+# local environment
+.env
+.env.*
+!.env.example
+
+# agent run notes and logs
+.notes/
+
+# logs
+*.log
+
+# editor and OS files
+.DS_Store
+.claude/settings.local.json
+.idea/
+.vscode/

@@ -1,0 +1,5 @@
+[install]
+# `bun add` writes exact versions, never ranges.
+exact = true
+# New versions must be a week old before Bun resolves them (seconds); fresh releases carry the most supply-chain risk.
+minimumReleaseAge = 604800
