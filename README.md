@@ -16,10 +16,17 @@ Why each of these was chosen over the alternatives is in [docs/philosophy.md](do
 
 | Package | What it holds |
 | --- | --- |
-| [`@carlesandres/tui-theme`](packages/tui-theme) | The `Theme` type: every token a theme must fill in. Pure TypeScript, no React or OpenTUI. |
+| [`@carlesandres/tui-theme`](packages/tui-theme) | `defineTheme` and the official dark theme, `defaultDark`. Pure TypeScript, no React or OpenTUI. |
 | `@carlesandres/tui-kit` | The components. Empty for now. |
 
 ## Themes
+
+```ts
+import { defaultDark, defineTheme } from "@carlesandres/tui-theme";
+
+// Start from the official dark theme and change one token.
+const dusk = defineTheme({ ...defaultDark, accent: "#ffb86c" });
+```
 
 A theme holds:
 
@@ -30,7 +37,7 @@ A theme holds:
 - `border` and `borderStrong`.
 - `scrim`, the dimmed backdrop behind an overlay.
 
-Colours are exact hex values: `#rrggbb`, or `#rrggbbaa` when a colour needs transparency.
+Colours are exact hex values: `#rrggbb`, or `#rrggbbaa` when a colour needs transparency. `defineTheme` accepts a theme only when it is complete. Otherwise it throws a `ThemeError` that names every missing, unknown or malformed token.
 
 ## Development
 
@@ -38,6 +45,7 @@ Needs [Bun](https://bun.sh) 1.3.14 (see `.bun-version`).
 
 ```sh
 bun install --frozen-lockfile   # install from the lockfile
+bun test                        # all tests
 bun run typecheck               # type-check every package under House's strict compiler settings
 ```
 

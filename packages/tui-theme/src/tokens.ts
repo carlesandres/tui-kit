@@ -49,3 +49,27 @@ export interface Theme {
 	/** The dimmed backdrop drawn behind an overlay; the only token that may be translucent. */
 	readonly scrim: Color;
 }
+
+/** What kind of value each top-level key of a theme holds. The single source for validation. */
+export const THEME_SCHEMA = {
+	mode: "mode",
+	background: "surface",
+	panel: "surface",
+	overlay: "surface",
+	selection: "surface",
+	primary: "surface",
+	accent: "color",
+	success: "color",
+	warning: "color",
+	error: "color",
+	title: "textStyle",
+	strong: "textStyle",
+	border: "color",
+	borderStrong: "color",
+	scrim: "color",
+} as const satisfies Record<keyof Theme, "mode" | "surface" | "color" | "textStyle">;
+
+export const SURFACE_FIELDS = ["bg", "text", "muted"] as const satisfies readonly (keyof SurfaceTokens)[];
+export const TEXT_STYLE_FIELDS = ["color", "emphasis"] as const satisfies readonly (keyof TextStyleTokens)[];
+export const MODES = ["dark", "light"] as const satisfies readonly Mode[];
+export const EMPHASES = ["bold", "dim", "italic", "underline"] as const satisfies readonly Emphasis[];
