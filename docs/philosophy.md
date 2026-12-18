@@ -50,6 +50,6 @@ Until the kit is published, an app depends on it through a local folder link.
 
 **Why:**
 
-- Nesting by surface keeps a surface's text next to its background, and lets an extension change one field of one surface.
+- Nesting by surface keeps a surface's text next to its background, which is what the contrast rules compare, and lets an extension change one field of one surface.
 - Colours are strings with their own `Color` type, so terminal palette colours (such as the terminal's own blue) can be added later as another string form without changing the shape of a theme.
 - `defineTheme` checks at run time as well as through types, so a theme written in JavaScript, loaded from a file or built with a cast gets the same errors, named by token.

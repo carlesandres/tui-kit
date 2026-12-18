@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { defaultDark, defineTheme, ThemeError, type ThemeInput, type ThemeIssue } from "../src/index.ts";
+import { defaultDark, defaultLight, defineTheme, ThemeError, type ThemeInput, type ThemeIssue } from "../src/index.ts";
 
 /** A plain, writable copy of a complete theme, to break on purpose. */
 function completeTheme(): Record<string, any> {
@@ -19,8 +19,8 @@ function issuesFor(input: unknown): ThemeIssue[] {
 
 describe("defineTheme accepts", () => {
 	test("a complete theme, unchanged", () => {
-		const theme = defineTheme(defaultDark);
-		expect(theme).toEqual(defaultDark);
+		const theme = defineTheme(defaultLight);
+		expect(theme).toEqual(defaultLight);
 	});
 
 	test("an extension of a complete theme, changing only some tokens", () => {
