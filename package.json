@@ -1,0 +1,14 @@
+{
+	"name": "tui-kit-workspace",
+	"private": true,
+	"type": "module",
+	"workspaces": ["packages/*"],
+	"scripts": {
+		"typecheck": "bun run --filter '*' typecheck"
+	},
+	"devDependencies": {
+		"@types/bun": "1.4.3",
+		"typescript": "7.0.2"
+	},
+	"packageManager": "bun@1.3.14"
+}
