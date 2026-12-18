@@ -1,6 +1,6 @@
 # tui-kit
 
-"shadcn/ui for terminal apps": a theme framework and a small set of components for terminal apps built with [OpenTUI](https://github.com/sst/opentui), delivered as an installed library. The words used here are defined in [GLOSSARY.md](GLOSSARY.md).
+A component library and design system for terminal applications built with [OpenTUI](https://github.com/sst/opentui). Apps install it as a dependency. The words used here are defined in [GLOSSARY.md](GLOSSARY.md).
 
 ## Principles
 
