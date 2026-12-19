@@ -7,21 +7,21 @@ const OFFICIAL_THEMES: Record<string, Theme> = { defaultDark, defaultLight };
 // Written out by hand on purpose: this list is the spec of the token list, independent of the source.
 const TOKEN_NAMES = [
 	"mode",
-	"background.bg", "background.text", "background.muted",
-	"panel.bg", "panel.text", "panel.muted",
-	"overlay.bg", "overlay.text", "overlay.muted",
-	"selection.bg", "selection.text", "selection.muted",
-	"primary.bg", "primary.text", "primary.muted",
+	"background.bg", "background.text", "background.mutedText",
+	"panel.bg", "panel.text", "panel.mutedText",
+	"overlay.bg", "overlay.text", "overlay.mutedText",
+	"muted.bg", "muted.text", "muted.mutedText",
+	"selection.bg", "selection.text", "selection.mutedText",
+	"primary.bg", "primary.text", "primary.mutedText",
 	"accent", "success", "warning", "error",
-	"title.color", "title.emphasis",
-	"strong.color", "strong.emphasis",
+	"title", "strong",
 	"border", "borderStrong",
 	"scrim",
 ].sort();
 
-const SURFACES = ["background", "panel", "overlay", "selection", "primary"] as const;
+const SURFACES = ["background", "panel", "overlay", "muted", "selection", "primary"] as const;
 // The surfaces accents, the strong border and the selection band are drawn on or next to.
-const BASE_SURFACES = ["background", "panel", "overlay"] as const;
+const BASE_SURFACES = ["background", "panel", "overlay", "muted"] as const;
 const ACCENTS = ["accent", "success", "warning", "error"] as const;
 
 describe.each(Object.entries(OFFICIAL_THEMES))("official theme %s", (_name, theme) => {
@@ -36,13 +36,13 @@ describe.each(Object.entries(OFFICIAL_THEMES))("official theme %s", (_name, them
 
 	test("3. text and muted text are at least 4.5:1 on their own surface", () => {
 		const failures = SURFACES.flatMap((surface) => {
-			const { bg, text, muted } = theme[surface];
-			return [lowContrast(`${surface}.text`, text, bg, 4.5), lowContrast(`${surface}.muted`, muted, bg, 4.5)];
+			const { bg, text, mutedText } = theme[surface];
+			return [lowContrast(`${surface}.text`, text, bg, 4.5), lowContrast(`${surface}.mutedText`, mutedText, bg, 4.5)];
 		});
 		expect(failures.flat()).toEqual([]);
 	});
 
-	test("4. each accent is at least 4.5:1 on background, panel and overlay", () => {
+	test("4. each accent is at least 4.5:1 on background, panel, overlay and muted", () => {
 		const failures = ACCENTS.flatMap((accent) =>
 			BASE_SURFACES.map((surface) => lowContrast(`${accent} on ${surface}`, theme[accent], theme[surface].bg, 4.5)),
 		);
@@ -61,7 +61,7 @@ describe.each(Object.entries(OFFICIAL_THEMES))("official theme %s", (_name, them
 		expect(translucent).toEqual([]);
 	});
 
-	test("7. the selection background is at least 3:1 against background, panel and overlay", () => {
+	test("7. the selection background is at least 3:1 against background, panel, overlay and muted", () => {
 		const failures = BASE_SURFACES.map((surface) =>
 			lowContrast(`selection.bg against ${surface}.bg`, theme.selection.bg, theme[surface].bg, 3),
 		);
