@@ -1,1 +1,1 @@
-export type { Color, Emphasis, Mode, SurfaceTokens, TextStyleTokens, Theme } from "./tokens.ts";
+export type { Color, Emphasis, Mode, SurfaceTokens, Theme } from "./tokens.ts";
