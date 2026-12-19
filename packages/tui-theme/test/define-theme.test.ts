@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { defaultDark, defaultLight, defineTheme, ThemeError, type ThemeInput, type ThemeIssue } from "../src/index.ts";
+import { defaultDark, defineTheme, ThemeError, type Theme, type ThemeInput, type ThemeIssue } from "../src/index.ts";
 
 /** A plain, writable copy of a complete theme, to break on purpose. */
 function completeTheme(): Record<string, any> {
@@ -19,8 +19,25 @@ function issuesFor(input: unknown): ThemeIssue[] {
 
 describe("defineTheme accepts", () => {
 	test("a complete theme, unchanged", () => {
-		const theme = defineTheme(defaultLight);
-		expect(theme).toEqual(defaultLight);
+		const theme: Theme = {
+			mode: "light",
+			background: { bg: "#000001", text: "#000002", mutedText: "#000003" },
+			panel: { bg: "#000004", text: "#000005", mutedText: "#000006" },
+			overlay: { bg: "#000007", text: "#000008", mutedText: "#000009" },
+			muted: { bg: "#000010", text: "#000011", mutedText: "#000012" },
+			selection: { bg: "#000013", text: "#000014", mutedText: "#000015" },
+			primary: { bg: "#000016", text: "#000017", mutedText: "#000018" },
+			accent: "#000019",
+			success: "#000020",
+			warning: "#000021",
+			error: "#000022",
+			title: ["bold", "underline"],
+			strong: ["italic"],
+			border: "#000023",
+			borderStrong: "#000024",
+			scrim: "#00002580",
+		};
+		expect(defineTheme(theme)).toEqual(theme);
 	});
 
 	test("an extension of a complete theme, changing only some tokens", () => {
@@ -125,9 +142,14 @@ describe("defineTheme rejects", () => {
 		expect(issues[0]?.message).toStartWith('malformed token "accent": expected a hex colour');
 	});
 
-	test("a malformed colour inside a surface, by its full name", () => {
-		const issues = issuesFor({ extends: defaultDark, selection: { text: "white" } });
-		expect(issues).toEqual([expect.objectContaining({ kind: "malformed", token: "selection.text" })]);
+	test("a malformed colour inside any surface, by its full name", () => {
+		const theme = completeTheme();
+		const surfaces = ["background", "panel", "overlay", "muted", "selection", "primary"];
+		for (const surface of surfaces) theme[surface].text = "white";
+
+		expect(issuesFor(theme)).toEqual(
+			surfaces.map((surface) => expect.objectContaining({ kind: "malformed", token: `${surface}.text` })),
+		);
 	});
 
 	test("a surface that is not an object", () => {
