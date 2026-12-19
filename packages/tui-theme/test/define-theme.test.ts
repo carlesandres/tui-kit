@@ -28,12 +28,12 @@ describe("defineTheme accepts", () => {
 			extends: defaultDark,
 			accent: "#ffaa00",
 			panel: { bg: "#202020" },
-			title: { emphasis: ["bold", "underline"] },
+			title: ["underline"],
 		});
 
 		expect(theme.accent).toBe("#ffaa00");
 		expect(theme.panel).toEqual({ ...defaultDark.panel, bg: "#202020" });
-		expect(theme.title).toEqual({ color: defaultDark.title.color, emphasis: ["bold", "underline"] });
+		expect(theme.title).toEqual(["underline"]);
 		expect(theme.overlay).toEqual(defaultDark.overlay);
 		expect(theme.mode).toBe("dark");
 	});
@@ -48,33 +48,34 @@ describe("defineTheme accepts", () => {
 		const theme = defineTheme({ extends: defaultDark });
 		expect(Object.isFrozen(theme)).toBe(true);
 		expect(Object.isFrozen(theme.panel)).toBe(true);
-		expect(Object.isFrozen(theme.title.emphasis)).toBe(true);
+		expect(Object.isFrozen(theme.title)).toBe(true);
+		expect(Object.isFrozen(theme.strong)).toBe(true);
 	});
 });
 
 describe("defineTheme rejects", () => {
 	test("missing tokens, by name", () => {
 		const theme = completeTheme();
-		delete theme.panel.muted;
+		delete theme.panel.mutedText;
 		delete theme.scrim;
 
 		expect(issuesFor(theme)).toEqual([
-			{ kind: "missing", token: "panel.muted", message: 'missing token "panel.muted"' },
+			{ kind: "missing", token: "panel.mutedText", message: 'missing token "panel.mutedText"' },
 			{ kind: "missing", token: "scrim", message: 'missing token "scrim"' },
 		]);
 	});
 
 	test("unknown tokens, with a did-you-mean hint", () => {
 		const theme = completeTheme();
-		theme.panel.mutted = "#ffffff";
+		theme.panel.mutedTxt = "#ffffff";
 		theme.borderstrong = "#ffffff";
 
 		const issues = issuesFor(theme);
 		expect(issues).toContainEqual({
 			kind: "unknown",
-			token: "panel.mutted",
-			suggestion: "panel.muted",
-			message: 'unknown token "panel.mutted" (did you mean "panel.muted"?)',
+			token: "panel.mutedTxt",
+			suggestion: "panel.mutedText",
+			message: 'unknown token "panel.mutedTxt" (did you mean "panel.mutedText"?)',
 		});
 		expect(issues).toContainEqual({
 			kind: "unknown",
@@ -88,9 +89,12 @@ describe("defineTheme rejects", () => {
 		const theme = completeTheme();
 		theme.panel.background = theme.panel.bg;
 		delete theme.panel.bg;
+		theme.panel.muted = theme.panel.mutedText;
+		delete theme.panel.mutedText;
 
 		const issues = issuesFor(theme);
 		expect(issues).toContainEqual(expect.objectContaining({ token: "panel.background", suggestion: "panel.bg" }));
+		expect(issues).toContainEqual(expect.objectContaining({ token: "panel.muted", suggestion: "panel.mutedText" }));
 		expect(issues).toContainEqual(expect.objectContaining({ kind: "missing", token: "panel.bg" }));
 	});
 
@@ -132,7 +136,7 @@ describe("defineTheme rejects", () => {
 			{
 				kind: "malformed",
 				token: "panel",
-				message: 'malformed token "panel": expected an object with bg, text, muted, got "#1e2128"',
+				message: 'malformed token "panel": expected an object with bg, text, mutedText, got "#1e2128"',
 			},
 		]);
 	});
@@ -143,19 +147,19 @@ describe("defineTheme rejects", () => {
 	});
 
 	test("unknown emphasis, with a hint", () => {
-		const issues = issuesFor({ extends: defaultDark, strong: { emphasis: ["bolt"] } });
+		const issues = issuesFor({ extends: defaultDark, strong: ["bolt"] });
 		expect(issues).toEqual([
 			{
 				kind: "malformed",
-				token: "strong.emphasis",
-				message: 'malformed token "strong.emphasis": unknown emphasis "bolt" (did you mean "bold"?)',
+				token: "strong",
+				message: 'malformed token "strong": unknown emphasis "bolt" (did you mean "bold"?)',
 			},
 		]);
 	});
 
 	test("emphasis that is not a list", () => {
-		const issues = issuesFor({ extends: defaultDark, title: { emphasis: "bold" } });
-		expect(issues).toEqual([expect.objectContaining({ kind: "malformed", token: "title.emphasis" })]);
+		const issues = issuesFor({ extends: defaultDark, title: "bold" });
+		expect(issues).toEqual([expect.objectContaining({ kind: "malformed", token: "title" })]);
 	});
 
 	test("an extension of something that is not a theme", () => {

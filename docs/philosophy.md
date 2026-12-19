@@ -46,10 +46,12 @@ Until the kit is published, an app depends on it through a local folder link.
 
 ## The theme format
 
-**Choice:** a theme is a plain object checked by `defineTheme`. Surfaces are nested (`panel.bg`, `panel.text`, `panel.muted`), text styles carry a colour plus a list of emphasis, and colours are exact hex strings (`#rrggbb`, or `#rrggbbaa` for transparency).
+**Choice:** a theme is a plain object checked by `defineTheme`. Surfaces are nested (`panel.bg`, `panel.text`, `panel.mutedText`), `title` and `strong` are lists of emphasis with no colour, and colours are exact hex strings (`#rrggbb`, or `#rrggbbaa` for transparency).
 
 **Why:**
 
 - Nesting by surface keeps a surface's text next to its background, and lets an extension change one field of one surface.
+- Each surface has its own `mutedText`, because one muted colour cannot be readable on both the normal background and a selected row. The selected row has to stand out from the background, so a grey that reads well on one is lost on the other.
+- `title` and `strong` hold no colour for the same reason: a fixed colour that reads well on a panel can be unreadable on a selected row. They take the text colour of the surface they sit on.
 - Colours are strings with their own `Color` type, so terminal palette colours (such as the terminal's own blue) can be added later as another string form without changing the shape of a theme.
 - `defineTheme` checks at run time as well as through types, so a theme written in JavaScript, loaded from a file or built with a cast gets the same errors, named by token.

@@ -2,26 +2,24 @@ import {
 	EMPHASES,
 	MODES,
 	SURFACE_FIELDS,
-	TEXT_STYLE_FIELDS,
 	THEME_SCHEMA,
 	type Color,
 	type Emphasis,
 	type Mode,
 	type SurfaceTokens,
-	type TextStyleTokens,
 	type Theme,
 } from "./tokens.ts";
 
 /** A variation of a complete theme: `extends` names the base, and every other token is optional. */
 export type ThemeExtension = { readonly extends: Theme } & {
-	readonly [K in keyof Theme]?: Theme[K] extends SurfaceTokens | TextStyleTokens ? Partial<Theme[K]> : Theme[K];
+	readonly [K in keyof Theme]?: Theme[K] extends SurfaceTokens ? Partial<Theme[K]> : Theme[K];
 };
 
 export type ThemeInput = Theme | ThemeExtension;
 
 export interface ThemeIssue {
 	readonly kind: "missing" | "unknown" | "malformed";
-	/** The token's name as a path, such as `panel.muted`. */
+	/** The token's name as a path, such as `panel.mutedText`. */
 	readonly token: string;
 	/** For an unknown token, the token that was probably meant. */
 	readonly suggestion?: string;
@@ -96,12 +94,10 @@ function validate(record: Record<string, unknown>, extraTopLevelNames: readonly 
 				checkColor(issues, key, value);
 				break;
 			case "surface":
-				checkGroup(issues, key, value, SURFACE_FIELDS, (path, field) => checkColor(issues, path, field));
+				checkSurface(issues, key, value);
 				break;
-			case "textStyle":
-				checkGroup(issues, key, value, TEXT_STYLE_FIELDS, (path, field, name) =>
-					name === "color" ? checkColor(issues, path, field) : checkEmphasis(issues, path, field),
-				);
+			case "emphasis":
+				checkEmphasis(issues, key, value);
 				break;
 		}
 	}
@@ -110,42 +106,34 @@ function validate(record: Record<string, unknown>, extraTopLevelNames: readonly 
 	return freeze(record as unknown as Theme);
 }
 
-function checkGroup(
-	issues: ThemeIssue[],
-	key: string,
-	value: unknown,
-	fields: readonly string[],
-	checkField: (path: string, field: unknown, name: string) => void,
-): void {
+function checkSurface(issues: ThemeIssue[], key: string, value: unknown): void {
 	if (!isRecord(value)) {
-		issues.push(malformed(key, `an object with ${fields.join(", ")}`, value));
+		issues.push(malformed(key, `an object with ${SURFACE_FIELDS.join(", ")}`, value));
 		return;
 	}
 	for (const name of Object.keys(value)) {
-		if (!fields.includes(name)) {
-			const hint = FIELD_ALIASES[name];
-			const suggestion = hint !== undefined && fields.includes(hint) ? hint : suggest(name, fields);
+		if (!(SURFACE_FIELDS as readonly string[]).includes(name)) {
+			const suggestion = Object.hasOwn(FIELD_ALIASES, name) ? FIELD_ALIASES[name] : suggest(name, SURFACE_FIELDS);
 			issues.push(unknown(`${key}.${name}`, suggestion === undefined ? undefined : `${key}.${suggestion}`));
 		}
 	}
-	for (const name of fields) {
+	for (const name of SURFACE_FIELDS) {
 		const path = `${key}.${name}`;
 		const field = value[name];
 		if (field === undefined) {
 			issues.push({ kind: "missing", token: path, message: `missing token "${path}"` });
 		} else {
-			checkField(path, field, name);
+			checkColor(issues, path, field);
 		}
 	}
 }
 
 /** Names people are likely to reach for, mapped to the field they mean. */
-const FIELD_ALIASES: Readonly<Record<string, string>> = {
+const FIELD_ALIASES: Readonly<Record<string, keyof SurfaceTokens>> = {
 	background: "bg",
 	foreground: "text",
 	fg: "text",
-	mutedText: "muted",
-	colour: "color",
+	muted: "mutedText",
 };
 
 const HEX_COLOR = /^#(?:[0-9a-f]{6}|[0-9a-f]{8})$/i;
@@ -239,22 +227,22 @@ function isEmphasis(value: unknown): value is Emphasis {
 /** Copies only known tokens and freezes the result, so a theme cannot change after it is defined. */
 function freeze(theme: Theme): Theme {
 	const surface = (tokens: SurfaceTokens): SurfaceTokens =>
-		Object.freeze({ bg: tokens.bg, text: tokens.text, muted: tokens.muted });
-	const textStyle = (tokens: TextStyleTokens): TextStyleTokens =>
-		Object.freeze({ color: tokens.color, emphasis: Object.freeze([...tokens.emphasis]) });
+		Object.freeze({ bg: tokens.bg, text: tokens.text, mutedText: tokens.mutedText });
+	const emphasis = (list: readonly Emphasis[]): readonly Emphasis[] => Object.freeze([...list]);
 	return Object.freeze({
 		mode: theme.mode,
 		background: surface(theme.background),
 		panel: surface(theme.panel),
 		overlay: surface(theme.overlay),
+		muted: surface(theme.muted),
 		selection: surface(theme.selection),
 		primary: surface(theme.primary),
 		accent: theme.accent,
 		success: theme.success,
 		warning: theme.warning,
 		error: theme.error,
-		title: textStyle(theme.title),
-		strong: textStyle(theme.strong),
+		title: emphasis(theme.title),
+		strong: emphasis(theme.strong),
 		border: theme.border,
 		borderStrong: theme.borderStrong,
 		scrim: theme.scrim,
