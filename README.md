@@ -28,7 +28,7 @@ import { defaultDark, defineTheme } from "@carlesandres/tui-theme";
 const dusk = defineTheme({ ...defaultDark, accent: "#ffb86c" });
 ```
 
-A theme gives a value to every token in the next section. Colours are exact hex values: `#rrggbb`, or `#rrggbbaa` for `scrim`, the only token that may be translucent. `defineTheme` accepts a theme only when it is complete. Otherwise it throws a `ThemeError` that names every missing, unknown or malformed token.
+A theme gives a value to every token in the next section. Colours are exact hex values: `#rrggbb`, or `#rrggbbaa` for `scrim`, the only token that may be translucent. `defineTheme` accepts a theme only when it is complete. Otherwise it throws a `ThemeError` that names every missing, unknown or malformed token. It checks that each colour is valid hex, not that `scrim` is the only translucent one.
 
 ## Tokens
 
