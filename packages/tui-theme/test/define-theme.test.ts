@@ -33,32 +33,33 @@ describe("defineTheme accepts", () => {
 		const theme = defineTheme(completeTheme() as Theme);
 		expect(Object.isFrozen(theme)).toBe(true);
 		expect(Object.isFrozen(theme.panel)).toBe(true);
-		expect(Object.isFrozen(theme.title.emphasis)).toBe(true);
+		expect(Object.isFrozen(theme.title)).toBe(true);
+		expect(Object.isFrozen(theme.strong)).toBe(true);
 	});
 });
 
 describe("defineTheme rejects", () => {
 	test("missing tokens, by name", () => {
 		const theme = completeTheme();
-		delete theme.panel.muted;
+		delete theme.panel.mutedText;
 		delete theme.scrim;
 
 		expect(issuesFor(theme)).toEqual([
-			{ kind: "missing", token: "panel.muted", message: 'missing token "panel.muted"' },
+			{ kind: "missing", token: "panel.mutedText", message: 'missing token "panel.mutedText"' },
 			{ kind: "missing", token: "scrim", message: 'missing token "scrim"' },
 		]);
 	});
 
 	test("unknown tokens, by name", () => {
 		const theme = completeTheme();
-		theme.panel.mutted = "#ffffff";
+		theme.panel.mutedTxt = "#ffffff";
 		theme.borderstrong = "#ffffff";
 
 		const issues = issuesFor(theme);
 		expect(issues).toContainEqual({
 			kind: "unknown",
-			token: "panel.mutted",
-			message: 'unknown token "panel.mutted"',
+			token: "panel.mutedTxt",
+			message: 'unknown token "panel.mutedTxt"',
 		});
 		expect(issues).toContainEqual({
 			kind: "unknown",
@@ -90,7 +91,7 @@ describe("defineTheme rejects", () => {
 			{
 				kind: "malformed",
 				token: "panel",
-				message: 'malformed token "panel": expected an object with bg, text, muted, got "#1e2128"',
+				message: 'malformed token "panel": expected an object with bg, text, mutedText, got "#1e2128"',
 			},
 		]);
 	});
@@ -101,19 +102,19 @@ describe("defineTheme rejects", () => {
 	});
 
 	test("unknown emphasis, listing the allowed values", () => {
-		const issues = issuesFor({ ...defaultDark, strong: { ...defaultDark.strong, emphasis: ["bolt"] } });
+		const issues = issuesFor({ ...defaultDark, strong: ["bolt"] });
 		expect(issues).toEqual([
 			{
 				kind: "malformed",
-				token: "strong.emphasis",
-				message: 'malformed token "strong.emphasis": unknown emphasis "bolt" (use one of bold, dim, italic, underline)',
+				token: "strong",
+				message: 'malformed token "strong": unknown emphasis "bolt" (use one of bold, dim, italic, underline)',
 			},
 		]);
 	});
 
 	test("emphasis that is not a list", () => {
-		const issues = issuesFor({ ...defaultDark, title: { ...defaultDark.title, emphasis: "bold" } });
-		expect(issues).toEqual([expect.objectContaining({ kind: "malformed", token: "title.emphasis" })]);
+		const issues = issuesFor({ ...defaultDark, title: "bold" });
+		expect(issues).toEqual([expect.objectContaining({ kind: "malformed", token: "title" })]);
 	});
 
 	test("every problem at once, listed in the error message", () => {

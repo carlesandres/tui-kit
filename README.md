@@ -28,16 +28,50 @@ import { defaultDark, defineTheme } from "@carlesandres/tui-theme";
 const dusk = defineTheme({ ...defaultDark, accent: "#ffb86c" });
 ```
 
-A theme holds:
+A theme gives a value to every token in the next section. Colours are exact hex values: `#rrggbb`, or `#rrggbbaa` for `scrim`, the only token that may be translucent. `defineTheme` accepts a theme only when it is complete. Otherwise it throws a `ThemeError` that names every missing, unknown or malformed token.
 
-- `mode`: `"dark"` or `"light"`.
-- Five surfaces, each with `bg`, `text` and `muted`: `background`, `panel`, `overlay`, `selection`, `primary`.
-- Four accents: `accent`, `success`, `warning`, `error`. Accents may be used on any surface except `selection` and `primary`.
-- Two text styles, each with `color` and `emphasis` (a list of `bold`, `dim`, `italic`, `underline`): `title`, `strong`.
-- `border` and `borderStrong`.
-- `scrim`, the dimmed backdrop behind an overlay.
+## Tokens
 
-Colours are exact hex values: `#rrggbb`, or `#rrggbbaa` when a colour needs transparency. `defineTheme` accepts a theme only when it is complete. Otherwise it throws a `ThemeError` that names every missing, unknown or malformed token.
+| Token | What it is for |
+| --- | --- |
+| `mode` | Whether the theme is dark or light: `"dark"` or `"light"`. |
+| `background` | Surface. The base fill of the app, behind everything. |
+| `panel` | Surface. A raised area inside the app, such as a pane or sidebar. |
+| `overlay` | Surface. A floating area over the app, such as a dialog or menu. |
+| `muted` | Surface. A quiet fill that sets an area apart without a border, such as a table header, status bar, input field, key hint, or the selected row of a list that does not have focus. |
+| `selection` | Surface. The item the keyboard is on, such as the selected row or focused option. |
+| `primary` | Surface. The main action, such as the default button. |
+| `accent` | Links, the outline of the focused pane or input, the active marker. Allowed on `background`, `panel`, `overlay` and `muted`; on `selection` and `primary`, use the `text` of that surface. |
+| `success` | Text, glyphs and lines for a good result. Allowed on `background`, `panel`, `overlay` and `muted`; on `selection` and `primary`, use the `text` of that surface. |
+| `warning` | Text, glyphs and lines for something that needs care. Allowed on `background`, `panel`, `overlay` and `muted`; on `selection` and `primary`, use the `text` of that surface. |
+| `error` | Text, glyphs and lines for a failure. Allowed on `background`, `panel`, `overlay` and `muted`; on `selection` and `primary`, use the `text` of that surface. |
+| `title` | Emphasis for a heading. |
+| `strong` | Emphasis for important text inside a row or sentence. |
+| `border` | Quiet lines, such as separators and the outline of a panel. May be low contrast. |
+| `borderStrong` | Lines that must be seen, such as the outline of an input or dialog. |
+| `scrim` | The dimmed backdrop behind an overlay. The only token that may be translucent. |
+
+`title` and `strong` are lists of emphasis (`bold`, `dim`, `italic`, `underline`) and hold no colour. Their colour is the `text` of the surface they sit on.
+
+A surface is a fill that content sits on. Each one has three fields:
+
+| Field | What it is for |
+| --- | --- |
+| `bg` | The fill of the area. |
+| `text` | Normal text on this fill. |
+| `mutedText` | Less important text on this fill, such as a hint or a description. |
+
+A component takes the text and the fill of one cell from the same surface. A list row, for example, picks one surface and uses it for everything in the row:
+
+```tsx
+const selectedRow = listHasFocus ? theme.selection : theme.muted;
+const row = isSelected ? selectedRow : theme.background;
+
+<box backgroundColor={row.bg}>
+	<text fg={row.text}>Buy milk</text>
+	<text fg={row.mutedText}>due today</text>
+</box>;
+```
 
 ## Development
 
