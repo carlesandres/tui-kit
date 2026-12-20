@@ -1,70 +1,23 @@
 # tui-kit
 
-A component library and design system for terminal applications built with [OpenTUI](https://github.com/sst/opentui). Apps install it as a dependency. The words used here are defined in [GLOSSARY.md](GLOSSARY.md).
+The private library of [OpenTUI](https://github.com/sst/opentui) components that Carles extracts from his own terminal apps, so they look and behave consistently. The words used here are defined in [GLOSSARY.md](GLOSSARY.md).
+
+**The kit has no components yet.** `@carlesandres/tui-kit` in [`packages/tui-kit`](packages/tui-kit) is an empty package. The first components will be, in this order:
+
+1. A dialog, with a helper that shortens text by screen width.
+2. Shortcut hints.
+3. A one-line text input.
 
 ## Principles
 
-- **One theme is the whole look.** A theme gives a value to every token; a new theme restyles every app without touching a component.
-- **The token rule.** Components never carry a colour or emphasis of their own. Every visual value comes from a token, so nothing can hard-code a colour that breaks in light mode.
-- **Default behaviours, with overrides.** Components do the common thing when the app says nothing (a dialog closes on Esc), and the app can switch that off or decide case by case. Looks are never overridden; they change only through a variant or a theme.
-- **An installed library, not copied code.** Apps depend on the kit, so a fix or a new theme reaches all of them at once.
-- **Small on purpose.** A token joins the list only when a kit component uses it. Packages ship as TypeScript source with no build step.
+- **Two apps or nothing.** A component joins only when house and folio both need it, and both switch to it.
+- **One component at a time.** Both apps use a component before work on the next one starts.
+- **Colours come from opencode.** Components take them straight from the app's opencode V2 theme, using its token names. The kit has no themes or tokens of its own.
+- **Default behaviours, with overrides.** Components do the common thing when the app says nothing (a dialog closes on Esc), and the app can switch that off or decide case by case.
+- **Exact versions.** Each app pins exact versions of `@opencode/theme` and OpenTUI.
+- **Private, shipped as source.** The kit is TypeScript source with no build step. Folio can depend on it; house, which is public, will get copies made by a script that is planned but not written yet.
 
-Why each of these was chosen over the alternatives is in [docs/philosophy.md](docs/philosophy.md).
-
-## Packages
-
-| Package | What it holds |
-| --- | --- |
-| [`@carlesandres/tui-theme`](packages/tui-theme) | The `Theme` type: every token a theme must fill in. Pure TypeScript, no React or OpenTUI. |
-| `@carlesandres/tui-kit` | The components. Empty for now. |
-
-## Themes
-
-A theme gives a value to every token in the next section. Colours are exact hex values: `#rrggbb`, or `#rrggbbaa` for `scrim`, the only token that may be translucent.
-
-## Tokens
-
-| Token | What it is for |
-| --- | --- |
-| `mode` | Whether the theme is dark or light: `"dark"` or `"light"`. |
-| `background` | Surface. The base fill of the app, behind everything. |
-| `panel` | Surface. A raised area inside the app, such as a pane or sidebar. |
-| `overlay` | Surface. A floating area over the app, such as a dialog or menu. |
-| `muted` | Surface. A quiet fill that sets an area apart without a border, such as a table header, status bar, input field, key hint, or the selected row of a list that does not have focus. |
-| `selection` | Surface. The item the keyboard is on, such as the selected row or focused option. |
-| `primary` | Surface. The main action, such as the default button. |
-| `accent` | Links, the outline of the focused pane or input, the active marker. Allowed on `background`, `panel`, `overlay` and `muted`; on `selection` and `primary`, use the `text` of that surface. |
-| `success` | Text, glyphs and lines for a good result. Allowed on `background`, `panel`, `overlay` and `muted`; on `selection` and `primary`, use the `text` of that surface. |
-| `warning` | Text, glyphs and lines for something that needs care. Allowed on `background`, `panel`, `overlay` and `muted`; on `selection` and `primary`, use the `text` of that surface. |
-| `error` | Text, glyphs and lines for a failure. Allowed on `background`, `panel`, `overlay` and `muted`; on `selection` and `primary`, use the `text` of that surface. |
-| `title` | Emphasis for a heading. |
-| `strong` | Emphasis for important text inside a row or sentence. |
-| `border` | Quiet lines, such as separators and the outline of a panel. May be low contrast. |
-| `borderStrong` | Lines that must be seen, such as the outline of an input or dialog. |
-| `scrim` | The dimmed backdrop behind an overlay. The only token that may be translucent. |
-
-`title` and `strong` are lists of emphasis (`bold`, `dim`, `italic`, `underline`) and hold no colour. Their colour is the `text` of the surface they sit on.
-
-A surface is a fill that content sits on. Each one has three fields:
-
-| Field | What it is for |
-| --- | --- |
-| `bg` | The fill of the area. |
-| `text` | Normal text on this fill. |
-| `mutedText` | Less important text on this fill, such as a hint or a description. |
-
-A component takes the text and the fill of one cell from the same surface. A list row, for example, picks one surface and uses it for everything in the row:
-
-```tsx
-const selectedRow = listHasFocus ? theme.selection : theme.muted;
-const row = isSelected ? selectedRow : theme.background;
-
-<box backgroundColor={row.bg}>
-	<text fg={row.text}>Buy milk</text>
-	<text fg={row.mutedText}>due today</text>
-</box>;
-```
+The reasons are in [docs/philosophy.md](docs/philosophy.md).
 
 ## Development
 
