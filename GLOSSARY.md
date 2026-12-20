@@ -27,19 +27,19 @@ Components never carry a colour or emphasis of their own; every visual value com
 _Avoid_: Styling rule, no-inline-styles
 
 **Surface**:
-A kind of area that content sits on, such as the app background, a panel, or the selected row. Each surface defines its own background, text and muted text.
+A kind of area that content sits on, such as the app background, a panel, a quiet fill, or the selected row. Each surface defines its own background, text and muted text.
 _Avoid_: Layer, container, background
 
 **Tone**:
-A named way for text to look on its surface, such as muted, warning or title.
+A named way for text to look on its surface, such as muted text, a warning or a title.
 _Avoid_: Text colour, text style, variant
 
 **Accent**:
-A tone that carries meaning through colour: accent, success, warning or error.
+A colour that carries meaning, for text, glyphs and lines: accent, success, warning or error.
 _Avoid_: Status colour, semantic colour
 
 **Emphasis**:
-Bold, dim, italic or underline applied to text.
+Bold, dim, italic or underline applied to text. It holds no colour.
 _Avoid_: Attributes, font style, weight
 
 **Scrim**:

@@ -1,2 +1,1 @@
-// This package is intentionally empty for now.
-export {};
+export type { Color, Emphasis, Mode, SurfaceTokens, Theme } from "./tokens.ts";
