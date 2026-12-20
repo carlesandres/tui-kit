@@ -24,11 +24,11 @@ The decisions behind tui-kit and the reason for each. This document replaces ADR
 
 **Choice:** glue code joins the kit only when both apps need it. The exception is a workaround for the opencode package, which lives in the kit from the start.
 
-**Why:** glue code can be a guess like any other code. A workaround answers a known problem in a package both apps use, so it should be written, and later removed, in one place.
+**Why:** glue code can be a guess like any other code. A workaround answers a known problem in a package both apps will use, so it should be written, and later removed, in one place.
 
 ## Exact versions
 
-**Choice:** each app pins exact versions of `@opencode/theme` and OpenTUI.
+**Choice:** each app must pin exact versions of `@opencode/theme` and OpenTUI.
 
 **Why:** the theme package is released very often and promises no stability, so an app should change version only on purpose. Components also depend on how OpenTUI behaves, so the same care applies there.
 

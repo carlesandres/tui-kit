@@ -1,6 +1,6 @@
 # tui-kit
 
-The private library of [OpenTUI](https://github.com/sst/opentui) components that Carles extracts from his own terminal apps, so they look and behave consistently. The words used here are defined in [GLOSSARY.md](GLOSSARY.md).
+The private library of [OpenTUI](https://github.com/anomalyco/opentui) components that Carles extracts from his own terminal apps, so they look and behave consistently. The words used here are defined in [GLOSSARY.md](GLOSSARY.md).
 
 **The kit has no components yet.** `@carlesandres/tui-kit` in [`packages/tui-kit`](packages/tui-kit) is an empty package. The first components will be, in this order:
 
@@ -14,7 +14,7 @@ The private library of [OpenTUI](https://github.com/sst/opentui) components that
 - **One component at a time.** Both apps use a component before work on the next one starts.
 - **Colours come from opencode.** Components take them straight from the app's opencode V2 theme, using its token names. The kit has no themes or tokens of its own.
 - **Default behaviours, with overrides.** Components do the common thing when the app says nothing (a dialog closes on Esc), and the app can switch that off or decide case by case.
-- **Exact versions.** Each app pins exact versions of `@opencode/theme` and OpenTUI.
+- **Exact versions.** Each app must pin exact versions of `@opencode/theme` and OpenTUI.
 - **Private, shipped as source.** The kit is TypeScript source with no build step. Folio can depend on it; house, which is public, will get copies made by a script that is planned but not written yet.
 
 The reasons are in [docs/philosophy.md](docs/philosophy.md).
