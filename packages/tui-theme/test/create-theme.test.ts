@@ -1,23 +1,23 @@
 import { describe, expect, test } from "bun:test";
-import { defaultDark, defineTheme, ThemeError, type Theme, type ThemeInput, type ThemeIssue } from "../src/index.ts";
+import { createTheme, defaultDark, ThemeError, type Theme, type ThemeInput, type ThemeIssue } from "../src/index.ts";
 
 /** A plain, writable copy of a complete theme, to break on purpose. */
 function completeTheme(): Record<string, any> {
 	return structuredClone(defaultDark) as Record<string, any>;
 }
 
-/** Runs `defineTheme` on input the type system would reject, and returns the issues it reports. */
+/** Runs `createTheme` on input the type system would reject, and returns the issues it reports. */
 function issuesFor(input: unknown): ThemeIssue[] {
 	try {
-		defineTheme(input as ThemeInput);
+		createTheme(input as ThemeInput);
 	} catch (error) {
 		expect(error).toBeInstanceOf(ThemeError);
 		return [...(error as ThemeError).issues];
 	}
-	throw new Error("expected defineTheme to reject the theme");
+	throw new Error("expected createTheme to reject the theme");
 }
 
-describe("defineTheme accepts", () => {
+describe("createTheme accepts", () => {
 	test("a complete theme, unchanged", () => {
 		const theme: Theme = {
 			mode: "light",
@@ -37,11 +37,11 @@ describe("defineTheme accepts", () => {
 			borderStrong: "#000024",
 			scrim: "#00002580",
 		};
-		expect(defineTheme(theme)).toEqual(theme);
+		expect(createTheme(theme)).toEqual(theme);
 	});
 
 	test("an extension of a complete theme, changing only some tokens", () => {
-		const theme = defineTheme({
+		const theme = createTheme({
 			extends: defaultDark,
 			accent: "#ffaa00",
 			panel: { bg: "#202020" },
@@ -56,13 +56,13 @@ describe("defineTheme accepts", () => {
 	});
 
 	test("upper-case hex, and a translucent scrim", () => {
-		const theme = defineTheme({ extends: defaultDark, accent: "#FFAA00", scrim: "#00000080" });
+		const theme = createTheme({ extends: defaultDark, accent: "#FFAA00", scrim: "#00000080" });
 		expect(theme.accent).toBe("#FFAA00");
 		expect(theme.scrim).toBe("#00000080");
 	});
 
 	test("and returns a theme that cannot be changed afterwards", () => {
-		const theme = defineTheme({ extends: defaultDark });
+		const theme = createTheme({ extends: defaultDark });
 		expect(Object.isFrozen(theme)).toBe(true);
 		expect(Object.isFrozen(theme.panel)).toBe(true);
 		expect(Object.isFrozen(theme.title)).toBe(true);
@@ -70,7 +70,7 @@ describe("defineTheme accepts", () => {
 	});
 });
 
-describe("defineTheme rejects", () => {
+describe("createTheme rejects", () => {
 	test("missing tokens, by name", () => {
 		const theme = completeTheme();
 		delete theme.panel.mutedText;
@@ -195,7 +195,7 @@ describe("defineTheme rejects", () => {
 			{
 				kind: "malformed",
 				token: "extends",
-				message: 'malformed token "extends": expected a complete theme, got an extension (pass it through defineTheme first)',
+				message: 'malformed token "extends": expected a complete theme, got an extension (pass it through createTheme first)',
 			},
 		]);
 	});
@@ -214,11 +214,11 @@ describe("defineTheme rejects", () => {
 
 		const error = (() => {
 			try {
-				defineTheme(theme as ThemeInput);
+				createTheme(theme as ThemeInput);
 			} catch (caught) {
 				return caught as ThemeError;
 			}
-			throw new Error("expected defineTheme to reject the theme");
+			throw new Error("expected createTheme to reject the theme");
 		})();
 		expect(error.issues).toHaveLength(3);
 		expect(error.message).toContain('unknown token "pannel" (did you mean "panel"?)');

@@ -1,7 +1,7 @@
-import { defineTheme } from "../define-theme.ts";
+import { createTheme } from "../create-theme.ts";
 
 /** The official dark theme: cool greys, with a light selection band so the selected row stands out. */
-export const defaultDark = defineTheme({
+export const defaultDark = createTheme({
 	mode: "dark",
 	background: { bg: "#15171c", text: "#e4e7ec", mutedText: "#9ba3b0" },
 	panel: { bg: "#1c1f26", text: "#e4e7ec", mutedText: "#9ba3b0" },

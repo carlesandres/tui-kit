@@ -26,7 +26,7 @@ export interface ThemeIssue {
 	readonly message: string;
 }
 
-/** Thrown by `defineTheme` with every problem found, not only the first. */
+/** Thrown by `createTheme` with every problem found, not only the first. */
 export class ThemeError extends Error {
 	readonly issues: readonly ThemeIssue[];
 
@@ -41,7 +41,7 @@ export class ThemeError extends Error {
  * Accepts a theme only when it is complete, either directly or by extending a complete theme.
  * Missing, unknown and malformed tokens are reported by name in a `ThemeError`.
  */
-export function defineTheme(input: ThemeInput): Theme {
+export function createTheme(input: ThemeInput): Theme {
 	if (!isRecord(input)) {
 		throw new ThemeError([malformed("theme", "an object", input)]);
 	}
@@ -53,7 +53,7 @@ export function defineTheme(input: ThemeInput): Theme {
 		throw new ThemeError([malformed("extends", "a complete theme", base)]);
 	}
 	if ("extends" in base) {
-		const message = 'malformed token "extends": expected a complete theme, got an extension (pass it through defineTheme first)';
+		const message = 'malformed token "extends": expected a complete theme, got an extension (pass it through createTheme first)';
 		throw new ThemeError([{ kind: "malformed", token: "extends", message }]);
 	}
 	return validate(mergeOver(base, changes), []);

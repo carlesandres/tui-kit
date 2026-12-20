@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { defaultDark, defaultLight, defineTheme, type Theme } from "../src/index.ts";
+import { createTheme, defaultDark, defaultLight, type Theme } from "../src/index.ts";
 
 // Every official theme must pass the seven theme rules. A new official theme is checked by adding it here.
 const OFFICIAL_THEMES: Record<string, Theme> = { defaultDark, defaultLight };
@@ -27,7 +27,7 @@ const ACCENTS = ["accent", "success", "warning", "error"] as const;
 describe.each(Object.entries(OFFICIAL_THEMES))("official theme %s", (_name, theme) => {
 	test("1. is complete with nothing extra", () => {
 		expect(tokenPaths(theme).sort()).toEqual(TOKEN_NAMES);
-		expect(() => defineTheme(theme)).not.toThrow();
+		expect(() => createTheme(theme)).not.toThrow();
 	});
 
 	test("2. declares dark or light", () => {

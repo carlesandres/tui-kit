@@ -1,7 +1,7 @@
-import { defineTheme } from "../define-theme.ts";
+import { createTheme } from "../create-theme.ts";
 
 /** The official light theme: near-white surfaces, with a dark blue selection band so the selected row stands out. */
-export const defaultLight = defineTheme({
+export const defaultLight = createTheme({
 	mode: "light",
 	background: { bg: "#ffffff", text: "#1b1e24", mutedText: "#5b6270" },
 	panel: { bg: "#f3f4f6", text: "#1b1e24", mutedText: "#565d6b" },
