@@ -11,7 +11,7 @@ permissions:
 
 concurrency:
   # A new push to a pull request cancels its older run. Each commit on main gets its own group, so it always finishes.
-  group: ci-${{ github.event.pull_request.number || github.sha }}
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
   cancel-in-progress: true
 
 jobs:
@@ -29,6 +29,8 @@ jobs:
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version-file: .bun-version
+          # Download Bun every time, so no run can leave a changed copy for later ones.
+          no-cache: true
 
       - name: Install dependencies
         run: bun install --frozen-lockfile
@@ -36,6 +38,13 @@ jobs:
       - name: Typecheck
         run: bun run typecheck
 
-      # The test script is not on main yet. Remove --if-present once it is, so a missing script fails.
+      # The test script is not on main yet. Once it is, replace this whole step with `run: bun run test`.
+      # `bun run --if-present test` does not work here: without the script, Bun runs the system's own `test` program, which fails.
       - name: Test
-        run: bun run --if-present test
+        run: |
+          has_tests=$(bun -p 'Boolean(require("./package.json").scripts?.test)')
+          if [ "$has_tests" = "false" ]; then
+            echo "::notice::No test script in package.json yet, so no tests ran."
+          else
+            bun run test
+          fi
