@@ -1,56 +1,57 @@
 # Philosophy
 
-The principles tui-kit follows, the options considered for each, and why each choice was made. This document replaces ADRs in this repo. The vocabulary is in [GLOSSARY.md](../GLOSSARY.md).
+The decisions behind tui-kit and the reason for each. This document replaces ADRs (separate decision records) in this repo. The vocabulary is in [GLOSSARY.md](../GLOSSARY.md).
 
-## The token rule
+## Two apps need it, and both switch to it
 
-**Choice:** components never carry a colour or emphasis of their own. Every visual value comes from a token, and kit components have no colour or emphasis props. Border shapes and spacing stay inside components; the rule covers colour and emphasis only.
+**Choice:** a component joins only when house and folio both need it, and both switch to it.
 
-**Options considered:**
+**Why:** the kit holds proven shared code, not guesses about what an app might want.
 
-- *Colour props on components* (as most terminal UI libraries do). Flexible, but every app can hard-code a colour that breaks in light mode, and apps drift apart again.
-- *Per-instance style overrides.* Same problem, one step removed: the theme stops being the single source of the look.
-- *Tokens only* (chosen). An app's whole look comes from one theme, a new theme restyles every app, and the rule can be checked by a test instead of by review.
+## One component at a time
 
-**Cost:** an app that needs another look must ask for a variant or a token instead of passing a colour. The token list stays small because a token joins it only when a kit component uses it.
+**Choice:** both apps use a component before work on the next one starts. The order is a dialog with a helper that shortens text by screen width, then shortcut hints, then a one-line text input.
+
+**Why:** what the two apps teach us about one component can shape the next, and nothing sits in the kit half adopted.
+
+## Colours straight from opencode
+
+**Choice:** components take colours straight from the opencode V2 theme, using its token names. The kit has no tokens of its own.
+
+**Why:** that format is already thorough, so a second one would only add a translation layer.
+
+## Glue code follows the same rule
+
+**Choice:** glue code joins the kit only when both apps need it. The exception is a workaround for the opencode package, which lives in the kit from the start.
+
+**Why:** glue code can be a guess like any other code. A workaround answers a known problem in a package both apps will use, so it should be written, and later removed, in one place.
+
+## Exact versions
+
+**Choice:** each app must pin exact versions of `@opencode/theme` and OpenTUI.
+
+**Why:** the theme package is released very often and promises no stability, so an app should change version only on purpose. Components also depend on how OpenTUI behaves, so the same care applies there.
 
 ## Default behaviours with overrides
 
 **Choice:** components ship with sensible default behaviours (a dialog closes on Esc) that the app can switch off or decide per key press. Looks are never overridden.
 
-**Options considered:**
+**Why:** if components only drew themselves, each app would repeat the same key handling and get it subtly different. If the behaviour were fixed, it would break cases such as a form with unsaved text.
 
-- *Display-only components*, with the app wiring every key. Simple for the kit, but each app repeats the same wiring and gets it subtly different.
-- *Fixed behaviour with no override.* Consistent, but breaks the cases that need it, such as a dialog that must not be dismissed or a form with unsaved text.
-- *Defaults with overrides* (chosen). The common case needs no code, and the uncommon one is one prop away.
+## Private for now
 
-## An installed library, not copied code
+**Choice:** the kit stays private. Folio, which is private, can depend on it. House will hold copies instead: a script will copy the components from a pinned tui-kit commit, and house's CI (its automatic checks) will fail if the copies are edited by hand. **This is planned; neither the script nor the check exists yet.**
 
-**Choice:** apps install tui-kit as a dependency instead of copying component source into each app.
+**Why:** house is public, and depending on a private package would break its builds for everyone else. The pinned commit and the check stop the copies from drifting away from the kit.
 
-**Options considered:**
+## TypeScript source, no build step
 
-- *Copy the source into each app.* Each app can edit components freely, but the copies drift, and a fix or a new theme has to be applied to every app by hand, which is the problem tui-kit exists to solve.
-- *An installed library* (chosen). A fix or a new theme reaches every app with an upgrade. Apps adapt components through variants, overrides and themes instead of by editing them.
+**Choice:** the kit ships its TypeScript source as it is.
 
-Until the kit is published, an app depends on it through a local folder link.
+**Why:** there is no build to maintain, and the files copied into house are the same ones written here.
 
-## A root wrapper instead of "no provider"
+## Postponed
 
-**Choice:** one root wrapper, `<TuiKit theme={...} keymap={...}>`, sets the theme and creates a default keymap; an app with its own keymap passes it in.
+**Choice:** no theme standard, theme checker, theme grades or theme collection for now.
 
-**Options considered:**
-
-- *No provider:* pass the theme to every component, or read it from a module-level global. Passing it everywhere is noisy; a global makes switching theme at run time and testing two themes side by side awkward.
-- *A root wrapper* (chosen). Setup is one line, the theme can switch at run time, and default behaviours have a keymap to attach to without extra setup.
-
-## The theme format
-
-**Choice:** a theme is a plain object. Surfaces are nested (`panel.bg`, `panel.text`, `panel.mutedText`), `title` and `strong` are lists of emphasis with no colour, and colours are exact hex strings (`#rrggbb`, or `#rrggbbaa` for transparency).
-
-**Why:**
-
-- Nesting by surface keeps a surface's text next to its background.
-- Each surface has its own `mutedText`, because one muted colour cannot be readable on both the normal background and a selected row. The selected row has to stand out from the background, so a grey that reads well on one is lost on the other.
-- `title` and `strong` hold no colour for the same reason: a fixed colour that reads well on a panel can be unreadable on a selected row. They take the text colour of the surface they sit on.
-- Colours are strings with their own `Color` type, so terminal palette colours (such as the terminal's own blue) can be added later as another string form without changing the shape of a theme.
+**Why:** sharing components between two apps needs none of them.
