@@ -32,7 +32,7 @@ To update a theme, replace its file in `dev/opencode-themes/` with opencode's, u
 
 To move to a new release of `@opencode/theme`, change its version in `packages/tui-kit/package.json`, copy the same functions from its `dist/tui/` into `resolve.js` again and update `OPENCODE_THEME_VERSION`, then run the converter and the tests. Each app pins the same version, and its tests fail until it does. `@opencode/theme` pins its own exact versions of OpenTUI and effect, so every app, and this repo, overrides them with its own; keep those overrides with the app's versions.
 
-`src/lint/oxlint-theme-colors.mjs` is the oxlint rule `theme/no-hard-coded-color`, which fails on a colour written in the code. Each app loads it in its `.oxlintrc.json` and chooses the folders it covers. `bun run test` also runs oxlint over the kit's own `src/` with house's rules, so the copies pass house's lint.
+`src/lint/oxlint-theme-colors.mjs` is the oxlint rule `theme/no-hard-coded-color`, which fails on a colour written in the code. Each app loads it in its `.oxlintrc.json` and chooses the folders it covers. `bun run test` also runs oxlint with house's rules over the kit's `src/`, `dev/` and `test/`, and the colour rule over `src/`, so the copies pass house's lint.
 
 ## How the apps get the kit
 

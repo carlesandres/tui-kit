@@ -14,7 +14,7 @@ A set of colours in the second version of the theme format of opencode, a termin
 _Avoid_: Kit theme, palette, skin
 
 **Tone**:
-The dark or light version of an opencode V2 theme. A theme with only one uses it for both.
+The dark or light version of an opencode V2 theme. A theme with only one uses it for both. opencode calls it a mode, so code copied from opencode, and `themeModes`, keep that word.
 _Avoid_: Mode, variant
 
 **Glue code**:

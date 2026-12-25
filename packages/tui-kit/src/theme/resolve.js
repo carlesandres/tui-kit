@@ -3,7 +3,7 @@
 // resolveThemeDocument needs. That package reads three lists of names from effect's Schema, and so
 // loads all of effect at start-up (the cost is in tui-kit's docs/philosophy.md); here those lists are
 // written out. The other changes: only resolveThemeDocument and themeModes stay exported;
-// OPENCODE_THEME_VERSION is added, and `literals` is exported for test/resolve.test.ts; the second
+// OPENCODE_THEME_VERSION is added, and `literals` is exported for test/resolve.test.ts; expand.js's
 // isRecord is renamed isPlainRecord; and oxfmt's spacing and comments. That test checks that this
 // gives exactly what opencode's resolveThemeDocument gives, for every bundled theme and tone. To
 // update it with a new release of @opencode/theme, copy the same functions again and change

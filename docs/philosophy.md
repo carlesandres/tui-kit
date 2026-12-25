@@ -26,7 +26,7 @@ The decisions behind tui-kit and the reason for each. This document replaces ADR
 
 **Why:** glue code can be a guess like any other code. A workaround answers a known problem in a package both apps will use, so it should be written, and later removed, in one place.
 
-The theme code is the first glue code in the kit: both apps load and switch opencode V2 themes the same way. Its workaround is `resolve.js`, opencode's resolver without the package's import of effect, which costs about 47 ms and 44 MB at start-up.
+The theme code is the first glue code in the kit: both apps load and switch opencode V2 themes the same way. Its workaround is `resolve.js`, opencode's resolver without the package's import of effect; that import costs about 47 ms and 44 MB at start-up.
 
 ## Exact versions
 
