@@ -1,12 +1,14 @@
 // Turns an opencode V2 theme into its tokens. This is opencode's own code from @opencode/theme 2.5.1
 // (MIT, see LICENSE-OPENCODE): dist/tui/select.js, expand.js and resolve.js, cut to what
 // resolveThemeDocument needs. That package reads three lists of names from effect's Schema, and so
-// loads all of effect, about 47 ms and 44 MB at start-up; here those lists are written out. The only
-// other changes are the second isRecord's name, oxfmt's spacing, and comments.
-// test/resolve.test.ts checks that this gives exactly what opencode's resolveThemeDocument gives, for
-// every bundled theme and tone. To update it with a new release of @opencode/theme, copy the same
-// functions again and change OPENCODE_THEME_VERSION. It is JavaScript, as opencode publishes it, so
-// that it diffs cleanly against that release; resolve.d.ts gives its types.
+// loads all of effect at start-up (the cost is in tui-kit's docs/philosophy.md); here those lists are
+// written out. The other changes: only resolveThemeDocument and themeModes stay exported;
+// OPENCODE_THEME_VERSION is added, and `literals` is exported for test/resolve.test.ts; the second
+// isRecord is renamed isPlainRecord; and oxfmt's spacing and comments. That test checks that this
+// gives exactly what opencode's resolveThemeDocument gives, for every bundled theme and tone. To
+// update it with a new release of @opencode/theme, copy the same functions again and change
+// OPENCODE_THEME_VERSION. It is JavaScript, as opencode publishes it, so that it diffs cleanly
+// against that release; resolve.d.ts gives its types.
 import { RGBA } from "@opentui/core"
 
 /** The release of @opencode/theme this was copied from. Apps pin the same version. */

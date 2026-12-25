@@ -6,7 +6,7 @@
 	},
 	"overrides": [
 		{
-			// House's settings, so the copies pass house's lint. The kit's code is in apps' interfaces too.
+			// The same plugins and rules as house's config, which also lints the copies there.
 			"files": ["packages/tui-kit/src/**"],
 			"rules": { "theme/no-hard-coded-color": "error" }
 		}
