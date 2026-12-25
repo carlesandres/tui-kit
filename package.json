@@ -5,7 +5,8 @@
 	"workspaces": ["packages/*"],
 	"scripts": {
 		"format:check": "bun run --filter '*' format:check",
-		"test": "bun run --filter '*' format:check && bun run --filter '*' test",
+		"lint": "bun run --filter '*' lint",
+		"test": "bun run --filter '*' format:check && bun run --filter '*' lint && bun run --filter '*' test",
 		"typecheck": "bun run --filter '*' typecheck"
 	},
 	"devDependencies": {

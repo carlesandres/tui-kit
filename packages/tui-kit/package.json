@@ -10,6 +10,7 @@
 	"scripts": {
 		"format": "oxfmt src/ dev/ test/",
 		"format:check": "oxfmt --check src/ dev/ test/",
+		"lint": "oxlint -c ../../.oxlintrc.json --deny-warnings src/ dev/ test/",
 		"test": "bun test",
 		"themes": "bun run dev/convert-themes.ts",
 		"typecheck": "tsc -p tsconfig.json"

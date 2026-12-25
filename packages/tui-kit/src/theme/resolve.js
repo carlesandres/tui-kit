@@ -1,7 +1,7 @@
 // Turns an opencode V2 theme into its tokens. This is opencode's own code from @opencode/theme 2.5.1
 // (MIT, see LICENSE-OPENCODE): dist/tui/select.js, expand.js and resolve.js, cut to what
 // resolveThemeDocument needs. That package reads three lists of names from effect's Schema, and so
-// loads all of effect, about 45 ms and 45 MB at start-up; here those lists are written out. The only
+// loads all of effect, about 47 ms and 44 MB at start-up; here those lists are written out. The only
 // other changes are the second isRecord's name, oxfmt's spacing, and comments.
 // test/resolve.test.ts checks that this gives exactly what opencode's resolveThemeDocument gives, for
 // every bundled theme and tone. To update it with a new release of @opencode/theme, copy the same
@@ -20,7 +20,7 @@ export const literals = { HueStep, ActionVariant, ActionState }
 
 // select.js
 
-export function selectThemeMode(document, mode = "light") {
+function selectThemeMode(document, mode = "light") {
 	const modes = themeModes(document)
 	const selectedMode = modes.includes(mode) ? mode : modes[0]
 	const selected = document[selectedMode]

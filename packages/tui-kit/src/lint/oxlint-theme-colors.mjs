@@ -73,7 +73,7 @@ const noHardCodedColor = {
 			context.report({
 				node,
 				message:
-					"Hard-coded colour. Read a token of the active theme instead, from `colors` or `dialogColors()` in tui-kit's theme/colors.ts.",
+					"Hard-coded colour. Read a token of the active theme instead, from `colors` or `dialogColors()` in the app's own theme module.",
 			})
 		}
 		const checkText = (node, text) => {

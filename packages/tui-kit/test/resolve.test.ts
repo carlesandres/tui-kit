@@ -17,6 +17,10 @@ import {
 
 const tones = ["dark", "light"] as const
 const stateNames = [...literals.ActionState.literals, "none"]
+// When several states are set, the first in opencode's order wins.
+const statePairs = literals.ActionState.literals.flatMap((first) =>
+	literals.ActionState.literals.map((second) => ({ [first]: true, [second]: true })),
+)
 
 /** A plain copy of a resolved theme: colours as numbers, and each function's answers instead of it. */
 const snapshot = (value: unknown, path: string, depth = 0): unknown => {
@@ -41,8 +45,8 @@ const snapshot = (value: unknown, path: string, depth = 0): unknown => {
 						)
 					: "surface"
 		else if (key === "state")
-			result[key] = stateNames.map((state) =>
-				snapshot((item as (s: object) => unknown)({ [state]: true }), `${path}.state`, depth),
+			result[key] = [...stateNames.map((state) => ({ [state]: true })), ...statePairs].map(
+				(states) => snapshot((item as (s: object) => unknown)(states), `${path}.state`, depth),
 			)
 		else if (key === "increase" || key === "decrease" || key === "source")
 			result[key] = hueAnswers(theme, key)
@@ -55,7 +59,11 @@ const snapshot = (value: unknown, path: string, depth = 0): unknown => {
 const hueAnswers = (theme: opencode.ResolvedTheme, key: "increase" | "decrease" | "source") =>
 	[...Object.values(theme.hue).flatMap((scale) => Object.values(scale)), theme.text.base].map(
 		(color) =>
-			key === "source" ? (theme.source(color) ?? null) : snapshot(theme[key](color, 2), key, 1),
+			key === "source"
+				? (theme.source(color) ?? null)
+				: [2, undefined, Number.NaN, -20].map((amount) =>
+						snapshot(theme[key](color, amount), key, 1),
+					),
 	)
 
 describe("resolveThemeDocument", () => {
@@ -69,6 +77,43 @@ describe("resolveThemeDocument", () => {
 			snapshot(opencode.resolveThemeDocument(document, tone), "theme"),
 		)
 		expect(ours.background.base).toBeInstanceOf(RGBA)
+	})
+})
+
+describe("parts no bundled theme uses", () => {
+	const tokyonight = themeDefinitions.find(({ id }) => id === "tokyonight")!.document
+	const changed = (base: object) => {
+		const document = JSON.parse(JSON.stringify(tokyonight)) as typeof tokyonight
+		// In every part, so that no tone overrides the change.
+		for (const part of [document.base, document.dark, document.light])
+			if (part) Object.assign(part, base)
+		return document
+	}
+
+	test.each(tones)("a theme's own find colours, %s", (tone) => {
+		const find = {
+			text: { current: "$text.base" },
+			background: { match: "$background.base", current: "$hue.accent.300" },
+		}
+		const document = changed({ find })
+		expect(snapshot(resolveThemeDocument(document, tone), "theme")).toEqual(
+			snapshot(opencode.resolveThemeDocument(document, tone), "theme"),
+		)
+	})
+
+	test("a broken reference fails with opencode's message", () => {
+		const document = changed({ border: { base: "$text.nothing" } })
+		const message = (resolve: () => unknown): string => {
+			try {
+				resolve()
+				return "no error"
+			} catch (error) {
+				return (error as Error).message
+			}
+		}
+		const ours = message(() => resolveThemeDocument(document, "dark"))
+		expect(ours).not.toBe("no error")
+		expect(ours).toBe(message(() => opencode.resolveThemeDocument(document, "dark")))
 	})
 })
 

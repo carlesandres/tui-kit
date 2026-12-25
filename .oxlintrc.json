@@ -1,0 +1,14 @@
+{
+	"plugins": ["unicorn", "typescript", "oxc", "import"],
+	"jsPlugins": ["./packages/tui-kit/src/lint/oxlint-theme-colors.mjs"],
+	"rules": {
+		"import/no-cycle": "error"
+	},
+	"overrides": [
+		{
+			// House's settings, so the copies pass house's lint. The kit's code is in apps' interfaces too.
+			"files": ["packages/tui-kit/src/**"],
+			"rules": { "theme/no-hard-coded-color": "error" }
+		}
+	]
+}

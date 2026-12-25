@@ -1,6 +1,6 @@
 /**
  * The bundled themes, in opencode's V2 format: opencode's own themes (MIT, see LICENSE-OPENCODE), made
- * by dev/convert-themes.ts. To add one, see "Themes" in the README.
+ * by tui-kit's packages/tui-kit/dev/convert-themes.ts. To add one, see "Themes" in tui-kit's README.
  */
 import type { ThemeDocument } from "@opencode/theme/tui"
 import { themeFiles } from "./theme-files.js"

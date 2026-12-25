@@ -26,7 +26,7 @@ The decisions behind tui-kit and the reason for each. This document replaces ADR
 
 **Why:** glue code can be a guess like any other code. A workaround answers a known problem in a package both apps will use, so it should be written, and later removed, in one place.
 
-The theme code is the first glue code in the kit: both apps load and switch opencode V2 themes the same way. Its workaround is `resolve.js`, opencode's resolver without the package's import of effect, which costs about 45 ms and 45 MB at start-up.
+The theme code is the first glue code in the kit: both apps load and switch opencode V2 themes the same way. Its workaround is `resolve.js`, opencode's resolver without the package's import of effect, which costs about 47 ms and 44 MB at start-up.
 
 ## Exact versions
 
@@ -48,7 +48,7 @@ The theme code is the first glue code in the kit: both apps load and switch open
 
 ## TypeScript source, no build step
 
-**Choice:** the kit ships its TypeScript source as it is.
+**Choice:** the kit ships its source as it is: TypeScript, plus JavaScript where the code is copied from opencode or is an oxlint plugin.
 
 **Why:** there is no build to maintain, and the files copied into house are the same ones written here.
 
@@ -56,4 +56,4 @@ The theme code is the first glue code in the kit: both apps load and switch open
 
 **Choice:** no theme standard, theme checker, theme grades or theme collection for now.
 
-**Why:** sharing components between two apps needs none of them.
+**Why:** sharing components between two apps needs none of them. The 33 themes the kit holds are not such a collection: they are opencode's own themes, unchanged, which both apps already shipped.

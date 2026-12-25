@@ -5,7 +5,7 @@ import type { Tone } from "./types.ts"
 export declare const OPENCODE_THEME_VERSION: string
 
 /** The theme's tokens in one of its tones. A theme with only one tone uses it for both. */
-export declare function resolveThemeDocument(document: ThemeDocument, mode: Tone): ResolvedTheme
+export declare function resolveThemeDocument(document: ThemeDocument, tone: Tone): ResolvedTheme
 
 /** The tones a theme has: light, dark or both. */
 export declare function themeModes(document: ThemeDocument): readonly Tone[]
