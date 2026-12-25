@@ -4,9 +4,24 @@
 	"private": true,
 	"type": "module",
 	"exports": {
-		".": "./src/index.ts"
+		".": "./src/index.ts",
+		"./lint/oxlint-theme-colors.mjs": "./src/lint/oxlint-theme-colors.mjs"
 	},
 	"scripts": {
+		"format": "oxfmt src/ dev/ test/",
+		"format:check": "oxfmt --check src/ dev/ test/",
+		"test": "bun test",
+		"themes": "bun run dev/convert-themes.ts",
 		"typecheck": "tsc -p tsconfig.json"
+	},
+	"peerDependencies": {
+		"@opencode/theme": "2.5.1",
+		"@opentui/core": "0.9.17"
+	},
+	"devDependencies": {
+		"@opencode/theme": "2.5.1",
+		"@opentui/core": "0.9.17",
+		"oxfmt": "0.83.0",
+		"oxlint": "1.98.0"
 	}
 }

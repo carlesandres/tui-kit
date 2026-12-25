@@ -17,6 +17,10 @@ _Avoid_: Kit theme, palette, skin
 Small code that connects an app to opencode V2 themes.
 _Avoid_: Adapter, theme layer
 
+**Copies**:
+The kit files an app holds, made by the app's script from a pinned tui-kit commit and never edited by hand.
+_Avoid_: Vendored kit, fork
+
 ### Components
 
 **Building block**:
