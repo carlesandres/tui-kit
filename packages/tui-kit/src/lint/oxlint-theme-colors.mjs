@@ -7,6 +7,7 @@
 const HEX = /(?:^|[^\w&])#(?:[\da-f]{8}|[\da-f]{6}|[\da-f]{3,4})(?![\w-])/i
 const CSS_FUNCTION = /\b(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch)\(\s*[\d.]/i
 /** Terminal escape codes that set a colour; resets and bold or italic are fine. */
+// oxlint-disable-next-line no-control-regex -- it matches the escape character on purpose
 const ESCAPE = /\u001b\[(?:\d*;)*(?:3[0-8]|4[0-8]|9[0-7]|10[0-7])[;m]/
 /** A prop, key or variable that holds a colour: `fg`, `bg`, `selectionBg`, `borderColor`, `color`. */
 const COLOR_NAME = /^(?:fg|bg|foreground|background)$|(?:Fg|Bg|colou?r)$/i

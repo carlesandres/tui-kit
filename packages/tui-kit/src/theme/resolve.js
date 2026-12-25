@@ -2,7 +2,7 @@
 // (MIT, see LICENSE-OPENCODE): dist/tui/select.js, expand.js and resolve.js, cut to what
 // resolveThemeDocument needs. That package reads three lists of names from effect's Schema, and so
 // loads all of effect, about 45 ms and 45 MB at start-up; here those lists are written out. Nothing
-// else is changed, apart from the second isRecord's name. test/resolve.test.ts checks that this gives
+// else is changed, apart from the second isRecord's name and two comments: one above, one for lint. test/resolve.test.ts checks that this gives
 // exactly what opencode's resolveThemeDocument gives, for every bundled theme and tone. To update it
 // with a new release of @opencode/theme, copy the same functions again and change
 // OPENCODE_THEME_VERSION. It is JavaScript, as opencode publishes it, so that it diffs cleanly
@@ -335,6 +335,7 @@ function createResolver(source) {
 		)
 	}
 	function resolveColor(value, path, stack) {
+		// oxlint-disable-next-line theme/no-hard-coded-color -- a theme's "transparent", not a colour
 		if (value === "transparent") return RGBA.fromInts(0, 0, 0, 0)
 		if (isHex(value)) return RGBA.fromHex(value)
 		if (!value.startsWith("$")) throw new Error(`Invalid color "${value}" at "${path}"`)
