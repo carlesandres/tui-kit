@@ -56,6 +56,6 @@ bun run changeset               # write a release note for the next version
 
 ## Releases
 
-A pull request that changes what apps install adds a changeset, a release note in `.changeset/` (`bun run changeset`, or by hand); other changes need none. `.github/workflows/release.yml` turns pending changesets into a version pull request, and merging it publishes that version to npm with provenance. The steps, and what to do when one fails, are in [docs/releasing.md](docs/releasing.md).
+A pull request that changes what apps install adds a changeset, a release note in `.changeset/` (`bun run changeset`, or by hand); other changes need none. `.github/workflows/release.yml` turns pending changesets into a version pull request, and merging it publishes that version to npm, with provenance from the second version on (the first is published by hand). The steps, and what to do when one fails, are in [docs/releasing.md](docs/releasing.md).
 
 New worktrees are set up by `wt switch --create <branch>` through the hooks in `.config/wt.toml`.

@@ -14,7 +14,9 @@ let themeSet = false
 export const colors: ResolvedTheme = Object.create(
 	new Proxy(Object.prototype, {
 		// `colors` inherits from this, so only a name it doesn't hold reaches here. Once a theme is
-		// set, every token is its own property, and reading one costs what it did before.
+		// set, every token is its own property, and reading one costs what it did before. Until
+		// then, anything that looks for a name on `colors` fails too, such as JSON.stringify
+		// (`toJSON`) or awaiting it (`then`).
 		get(target, key, receiver) {
 			if (!themeSet && typeof key === "string" && !(key in target))
 				throw new Error(

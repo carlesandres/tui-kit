@@ -145,7 +145,7 @@ write(
 	}),
 )
 mkdirSync(join(app, ".git")) // so oxlint treats the folder as its own project
-run([process.execPath, "install"], app)
+run([process.execPath, "install", "--ignore-scripts"], app)
 const opentuis = [
 	...new Bun.Glob("**/node_modules/@opentui/core/package.json").scanSync({ cwd: app }),
 ]

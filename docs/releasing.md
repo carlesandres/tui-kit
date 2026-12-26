@@ -29,10 +29,10 @@ Every other push to `main` runs the version job, and the pack job stops at "alre
 ## When something fails
 
 - **Test and pack fails** in a test, or in `pack:check`: nothing was published. If the failure was temporary, rerun the failed jobs. If it is real, fix it in a pull request with a changeset, which makes the next version; the failed version is never published, and its number is lost.
-- **"X.Y.Z was set by <commit>, not by this commit"**: the version commit's own run did not publish it, and a later push came. Rerun the release run of that commit (`gh run list --workflow release.yml`), so that npm gets exactly the code that was versioned.
-- **"has no ## X.Y.Z"**: the version was changed outside the version pull request. Put it back on `main`, and add a changeset instead.
+- **"X.Y.Z was set by <commit>, not by this commit"**: the version commit's own run did not publish it, or was cancelled before it started because later pushes queued behind a running release, and a later push came. Rerun the release run of that commit (`gh run list --workflow release.yml`), so that npm gets exactly the code that was versioned.
+- **"has no ## X.Y.Z"**: the version was changed without a changelog section, so outside the version pull request. Put it back on `main`, and add a changeset instead. The check catches a mistake, not a determined committer: merging to `main` is the release decision either way.
 - **Publish fails**: rerun the failed jobs; the rerun publishes the same tarball. If npm already has the version from an earlier attempt, it says so and goes on. npm refuses a version it once had and was unpublished: release a new one.
-- **Tag the release fails** because `vX.Y.Z` "exists, but not as this job makes it": someone made the tag by hand. Look at it before anything else, then delete it and rerun the job. Never make a tag or a GitHub Release by hand.
+- **Tag the release fails** because `vX.Y.Z` "exists, but not as this job makes it": someone made the tag by hand. Look at it before anything else, then delete it, which the tag ruleset lets only you do as its bypass actor, and rerun the job. Never make a tag or a GitHub Release by hand.
 - **Rerunning an old run** also reruns its version job, which rebuilds the version pull request from that older `main`. The next push to `main` puts it right; push nothing to its branch.
 
 ## Rules for editing the release workflow
@@ -55,11 +55,11 @@ These need Carles: they are settings on GitHub and npm that the agents' token ca
 
 1. **Before making the repo public**, check its Actions secrets and variables, webhooks and deploy keys (it needs none), turn off the Wiki, and set GitHub's commit email to the noreply address.
 2. **Make the repo public.**
-3. **Actions settings** (Settings → Actions → General): turn on "Allow GitHub Actions to create and approve pull requests", which the version job needs, and keep "Require approval for all external contributors" for workflows from forks.
+3. **Actions settings** (Settings → Actions → General): set "Workflow permissions" to "Read repository contents and packages permissions", turn on "Allow GitHub Actions to create and approve pull requests", which the version job needs, and keep "Require approval for all external contributors" for workflows from forks. The ruleset on `main` requires no approvals, so the built-in token's approval can't merge anything.
 4. **The `npm` environment** (Settings → Environments → New environment, named `npm`):
    - Under "Deployment branches and tags", choose "Selected branches and tags" and add only the branch `main`. npm's entry names the workflow file and the environment but not the branch, so this rule is what stops a workflow on any other branch from publishing.
    - Add yourself under "Required reviewers", for the first release only (step 8 removes it). Add no secrets.
-5. **A tag ruleset** (Settings → Rules → New tag ruleset, target `v*`): restrict updates and deletions, so a released tag can't move. Leave creation open: the release job creates tags, and it refuses one made by hand.
+5. **A tag ruleset** (Settings → Rules → New tag ruleset, target `v*`): restrict updates and deletions, so a released tag can't move, and add "Repository admin" to its bypass list, so you can delete a stray tag. Leave creation open: the release job creates tags, and it refuses one made by hand.
 
 ### The first version, by hand
 
@@ -70,7 +70,7 @@ These need Carles: they are settings on GitHub and npm that the agents' token ca
    gh run download <run-id> --repo carlesandres/tui-kit --name tarball --dir tui-kit-0.1.0
    cd tui-kit-0.1.0
    sha256sum carlesandres-tui-kit-0.1.0.tgz   # macOS: shasum -a 256; must match the Pack step's line
-   npm publish ./carlesandres-tui-kit-0.1.0.tgz --access public --provenance=false
+   npm publish ./carlesandres-tui-kit-0.1.0.tgz --access public --provenance=false --ignore-scripts
    ```
 
    `--provenance=false` is needed because the package asks for provenance, which npm can only make in CI.
