@@ -1,7 +1,8 @@
 name: Release
 
 # Every push to main does one of two things; docs/releasing.md has the whole process.
-# - With changesets waiting, the version job opens or updates the version pull request.
+# - With changesets waiting, the version job opens or updates the version pull request, and the
+#   start-ci job starts ci.yml on it.
 # - When the push is the version pull request's merge, so its version is not on npm yet, the other
 #   jobs test that commit, pack it, publish the tarball to npm, and tag it with a GitHub Release.
 on:
@@ -24,6 +25,8 @@ jobs:
     permissions:
       contents: write
       pull-requests: write
+    outputs:
+      pr-number: ${{ steps.version.outputs.pr-number }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
@@ -55,12 +58,30 @@ jobs:
         run: bun install --frozen-lockfile --ignore-scripts
 
       - name: Create or update the version pull request
+        id: version
         if: steps.changesets.outputs.pending != '0'
         uses: changesets/action/version@ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2.1.2
         with:
           github-token: ${{ github.token }}
           commit-message: "chore: version packages"
           pr-title: "chore: version packages"
+
+  # A pull request that the built-in token opens or updates starts no pull_request run that could
+  # report "Checks", so this job starts ci.yml on the version pull request's branch instead. ci.yml
+  # tests the branch's newest commit and posts the result there as the "Checks" status.
+  start-ci:
+    name: Start CI on the version pull request
+    needs: version
+    if: needs.version.outputs.pr-number != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - name: Start CI on the version pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run ci.yml --repo "${GITHUB_REPOSITORY}" --ref changeset-release/main
 
   pack:
     name: Test and pack

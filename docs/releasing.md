@@ -16,7 +16,7 @@ How a version of `@carlesandres/tui-kit` gets to npm. `.github/workflows/release
 
    Use `minor` for anything new, or anything that breaks an app while the kit is below 1.0, and `patch` otherwise. CI, workflow, docs, test-only and refactoring changes need none. A dependency update that apps would notice does.
 2. Each push to `main` with changesets waiting makes `release.yml`'s version job open or update the "chore: version packages" pull request. It deletes the changesets, writes them into `packages/tui-kit/CHANGELOG.md`, and sets the version in `packages/tui-kit/package.json`. Never push to its branch, `changeset-release/main`: the job rebuilds it on every push. To change a line of the changelog, edit its changeset on `main`.
-3. GitHub starts no workflow for a pull request that the built-in token opened, so the version pull request has no "Checks" at first, and the ruleset on `main` blocks it. Close it and reopen it: that starts CI. Do it again after each push that updates it.
+3. GitHub starts no `pull_request` run for a pull request that the built-in token opened or updated, so after each push that opens or updates the version pull request, `release.yml`'s **Start CI** job starts `ci.yml` on its branch. GitHub doesn't count checks from a run started that way toward the ruleset on `main`, so that run's last job, **Report Checks to the version pull request**, posts the "Checks" job's result as a commit status named "Checks" on the commit it tested, which the ruleset accepts. A failed run posts a failed "Checks", which blocks the merge. If "Checks" stays at "Expected", see "When something fails".
 4. Review the version and the changelog, and merge it. That merge is the release decision; nothing after it asks for approval.
 5. On the merge commit, `release.yml` runs three jobs, each only once the one before has passed:
    - **Test and pack** finds that the version is not on npm yet and that this commit set it. It runs the type check and the tests, writes the type files, packs the kit with `--ignore-scripts` and checks the tarball from a throwaway app (`pack:check`).
@@ -28,6 +28,8 @@ Every other push to `main` runs the version job, and the pack job stops at "alre
 
 ## When something fails
 
+- **The version pull request's "Checks" stays at "Expected"**: no CI run reported on its newest commit, because the Start CI job failed or the CI run was cancelled. Start the checks again with `gh workflow run ci.yml --repo carlesandres/tui-kit --ref changeset-release/main`, or under Actions → CI → Run workflow on the branch `changeset-release/main`. Approving the waiting run from the "Approve workflows to run" button in the merge box also works: it starts a normal `pull_request` run.
+- **The version pull request's "Checks" fails**: if the failure was temporary, rerun the failed jobs of that CI run, which posts the status again. The version pull request changes only the changelog and the version, so a real failure comes from `main`: fix it there in a pull request, whose merge updates the version pull request and starts the checks again.
 - **Test and pack fails** in a test, or in `pack:check`: nothing was published. If the failure was temporary, rerun the failed jobs. If it is real, fix it in a pull request with a changeset, which makes the next version; the failed version is never published, and its number is lost.
 - **"X.Y.Z was set by <commit>, not by this commit"**: the version commit's own run did not publish it, or was cancelled before it started because later pushes queued behind a running release, and a later push came. Rerun the release run of that commit (`gh run list --workflow release.yml`), so that npm gets exactly the code that was versioned.
 - **"has no ## X.Y.Z"**: the version was changed without a changelog section, so outside the version pull request. Put it back on `main`, and add a changeset instead. The check catches a mistake, not a determined committer: merging to `main` is the release decision either way.
@@ -40,6 +42,7 @@ Every other push to `main` runs the version job, and the pack job stops at "alre
 - Only the publish job has `id-token: write`, and it runs no code from the repo or its dependencies: keep build and test steps in the pack job.
 - Publish with `--ignore-scripts`, so no package script runs next to the npm token. That also skips `prepack`, so the pack job writes the type files itself (`pack:check` does), and the publish job checks that the tarball holds them.
 - Pin every action to a commit SHA, use no caches, and keep `persist-credentials: false` on every checkout.
+- A commit status named "Checks" satisfies the ruleset on `main`. Only `ci.yml`'s **Report Checks to the version pull request** job has `statuses: write`; it runs only when `ci.yml` was started on `changeset-release/main`, checks out no code, and posts the result of the "Checks" job that ran before it.
 - Trusted Publishing on npm names the file `release.yml` and the environment `npm`. Renaming either breaks publishing until the entry on npm is changed too.
 
 ## Set up once, and the first release
@@ -63,7 +66,7 @@ These need Carles: they are settings on GitHub and npm that the agents' token ca
 
 ### The first version, by hand
 
-6. Close and reopen the first version pull request, so CI runs, and merge it. The release run's "Test and pack" job checks the tarball, uploads it and prints its SHA-256 in its "Pack" step. The publish job then waits for your approval: don't approve it yet.
+6. Merge the first version pull request. The release run's "Test and pack" job checks the tarball, uploads it and prints its SHA-256 in its "Pack" step. The publish job then waits for your approval: don't approve it yet.
 7. On your computer, with an npm account that has 2FA and owns the `@carlesandres` scope:
 
    ```sh
@@ -80,4 +83,4 @@ These need Carles: they are settings on GitHub and npm that the agents' token ca
 ### Trusted Publishing, with the second version
 
 10. When the next version pull request is ready to merge, set up the Trusted Publisher in the package's Settings on npmjs.com: GitHub Actions, user `carlesandres`, repository `tui-kit`, workflow filename `release.yml`, environment `npm`, and under "Allowed actions" allow `npm publish`. Or from a terminal: `npm trust github @carlesandres/tui-kit --file release.yml --repository carlesandres/tui-kit --environment npm --allow-publish`.
-11. Within 2 days, close and reopen the version pull request and merge it. Its run publishes with provenance; check it as in step 6 of "The flow". If the entry expired first, delete it and make it again.
+11. Within 2 days, merge the version pull request. Its run publishes with provenance; check it as in step 6 of "The flow". If the entry expired first, delete it and make it again.

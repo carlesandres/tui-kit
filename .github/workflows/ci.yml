@@ -5,6 +5,8 @@ on:
   pull_request:
   push:
     branches: [main]
+  # release.yml starts it on the version pull request, which gets no pull_request run.
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -45,3 +47,30 @@ jobs:
       # (packages/tui-kit/dev/check-pack.ts). It uses the runner's own npm.
       - name: Check the package
         run: bun run --cwd packages/tui-kit pack:check
+
+  # GitHub does not count checks from a run that workflow_dispatch started toward a pull request's
+  # required checks, so on the version pull request's branch this job posts the Checks job's result
+  # as a commit status named "Checks" on the commit it tested, which main's ruleset accepts. Any
+  # result other than success posts a failure, which blocks the merge. A cancelled run posts nothing,
+  # which leaves the pull request waiting: docs/releasing.md says how to start the checks again.
+  version-pr-status:
+    name: Report Checks to the version pull request
+    needs: checks
+    if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/changeset-release/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      statuses: write
+    steps:
+      - name: Post the Checks status
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RESULT: ${{ needs.checks.result }}
+        run: |
+          set -euo pipefail
+          if [ "${RESULT}" = "success" ]; then state=success; else state=failure; fi
+          gh api --method POST "repos/${GITHUB_REPOSITORY}/statuses/${GITHUB_SHA}" \
+            -f state="${state}" \
+            -f context=Checks \
+            -f description="The Checks job's result: ${RESULT}" \
+            -f target_url="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
