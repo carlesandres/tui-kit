@@ -1,6 +1,6 @@
 # tui-kit
 
-The words used in this private library of components for terminal apps built with OpenTUI.
+The words used in this library of components for terminal apps built with OpenTUI, published on npm as `@carlesandres/tui-kit`.
 
 ## Language
 
@@ -21,8 +21,16 @@ _Avoid_: Mode, variant
 Small code that connects an app to opencode V2 themes.
 _Avoid_: Adapter, theme layer
 
+**Package**:
+The kit as published on npm, `@carlesandres/tui-kit`, which apps install at an exact version: its TypeScript source, its type files, README and licences.
+_Avoid_: Build, bundle, dist
+
+**Type files**:
+The type declaration files (`.d.ts`) in the package, generated when it is packed, which apps type-check against instead of the kit's source.
+_Avoid_: Typings, declarations, build output
+
 **Copies**:
-The kit files an app holds, made by the app's script from a pinned tui-kit commit and never edited by hand.
+The kit files house and folio hold until they install the package, made by each app's script from a pinned tui-kit commit and never edited by hand.
 _Avoid_: Vendored kit, fork
 
 ### Components

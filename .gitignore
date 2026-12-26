@@ -17,3 +17,6 @@ node_modules/
 .claude/settings.local.json
 .idea/
 .vscode/
+
+# type files made when packing (packages/tui-kit/dev/build-types.ts)
+packages/tui-kit/dist/

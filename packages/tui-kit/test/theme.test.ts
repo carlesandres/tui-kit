@@ -73,6 +73,44 @@ describe("registry", () => {
 	})
 })
 
+describe("before setActiveTheme", () => {
+	// `colors` is shared by every test file, so this runs in a Bun of its own, where no theme is set.
+	const script = `
+		import { colors, dialogColors, setActiveTheme } from "./src/theme/colors.ts"
+		import { getThemeDefinition } from "./src/theme/registry.ts"
+		const errorOf = (read) => { try { read(); return "no error" } catch (error) { return error.message } }
+		const before = colors
+		const read = errorOf(() => colors.text.base)
+		const dialog = errorOf(() => dialogColors())
+		setActiveTheme(getThemeDefinition("nord"), "dark")
+		console.log(JSON.stringify({
+			read, dialog, same: before === colors, after: colors.text.base.toInts(),
+		}))
+	`
+	const run = () => {
+		const result = Bun.spawnSync([process.execPath, "-e", script], {
+			cwd: new URL("..", import.meta.url).pathname,
+		})
+		expect(result.stderr.toString()).toBe("")
+		return JSON.parse(result.stdout.toString()) as Record<string, unknown>
+	}
+
+	test("reading a token, or calling dialogColors(), says to call setActiveTheme first", () => {
+		const { read, dialog } = run()
+		for (const message of [read, dialog]) expect(message).toContain("Call setActiveTheme")
+		expect(read).toContain("colors.text")
+		expect(dialog).toContain("colors.surface")
+	})
+
+	test("then works as before, on the same object", () => {
+		const { same, after } = run()
+		expect(same).toBe(true)
+		expect(after).toEqual(
+			resolveThemeDocument(getThemeDefinition("nord")!.document, "dark").text.base.toInts(),
+		)
+	})
+})
+
 describe("setActiveTheme", () => {
 	test("changes the singleton in place; the reference stays the same", () => {
 		const ref = colors

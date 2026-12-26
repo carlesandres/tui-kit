@@ -9,8 +9,15 @@ const CSS_FUNCTION = /\b(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch)\(\s*[\d.]/i
 /** Terminal escape codes that set a colour; resets and bold or italic are fine. */
 // oxlint-disable-next-line no-control-regex -- it matches the escape character on purpose
 const ESCAPE = /\u001b\[(?:\d*;)*(?:3[0-8]|4[0-8]|9[0-7]|10[0-7])[;m]/
-/** A prop, key or variable that holds a colour: `fg`, `bg`, `selectionBg`, `borderColor`, `color`. */
-const COLOR_NAME = /^(?:fg|bg|foreground|background)$|(?:Fg|Bg|colou?r)$/i
+/**
+ * A prop, key or variable that holds a colour: `fg`, `bg`, `color`, `borderColor`, `SELECTION_BG`,
+ * in any case. A name ending in fg or bg counts only where those letters start a word, so `cfg` and
+ * `dbg` don't.
+ */
+const COLOR_NAME = /^(?:fg|bg|foreground|background)$|[_-](?:fg|bg)$|colou?r$/i
+/** The same in camelCase, where case marks the word: `selectionBg`, `headerFG`. */
+const CAMEL_COLOR_NAME = /[\da-z](?:Fg|Bg|FG|BG)$/
+const isColorName = (name) => COLOR_NAME.test(name) || CAMEL_COLOR_NAME.test(name)
 /** Lets whatever is underneath show through, so it is not a colour. */
 const NO_COLOR = new Set(["transparent", ""])
 const COLOR_FUNCTIONS = new Set(["parseColor", "hexToRgb", "hsvToRgb"])
@@ -81,7 +88,7 @@ const noHardCodedColor = {
 		}
 		/** `value` is given to something whose name says it holds a colour. */
 		const checkNamed = (name, value) => {
-			if (!COLOR_NAME.test(name)) return
+			if (!isColorName(name)) return
 			for (const node of literalsIn(value)) if (!NO_COLOR.has(textOf(node))) report(node)
 		}
 		return {
