@@ -3,10 +3,14 @@
  * it: the files it holds, then a throwaway app that installs it, runs it with Bun, type-checks
  * against its type files under stricter settings than the kit's, and loads the lint rule.
  *
- *   bun run pack:check               # check, then delete the tarball
- *   bun run pack:check --out <dir>   # check, and keep the tarball in <dir> (the release does this)
+ *   bun run pack:check                      # pack, check it all, then delete the tarball
+ *   bun run pack:check --out <dir>          # pack into <dir> and check its files only
+ *   bun run pack:check --tarball <file>     # check a packed tarball: its files, then the app
  *
- * It packs with `--ignore-scripts`, as the release publishes, so it writes the type files first.
+ * The release packs with `--out`, records the tarball's hash, and only then checks it with
+ * `--tarball`: the throwaway app installs packages that no lockfile pins, and their code must not
+ * be able to change the tarball unnoticed. It packs with `--ignore-scripts`, as the release
+ * publishes, so it writes the type files first.
  */
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
@@ -16,7 +20,7 @@ import kit from "../package.json" with { type: "json" }
 import workspace from "../../../package.json" with { type: "json" }
 
 const root = resolve(import.meta.dir, "..")
-const { values } = parseArgs({ options: { out: { type: "string" } } })
+const { values } = parseArgs({ options: { out: { type: "string" }, tarball: { type: "string" } } })
 
 const fail = (message: string): never => {
 	console.error(`pack:check: ${message}`)
@@ -30,16 +34,24 @@ const run = (command: string[], cwd: string): string => {
 	return output
 }
 
-run([process.execPath, "run", "types"], root)
+const pack = (out: string): string => {
+	run([process.execPath, "run", "types"], root)
+	mkdirSync(out, { recursive: true })
+	const packed = JSON.parse(
+		run(["npm", "pack", "--ignore-scripts", "--json", "--pack-destination", out], root),
+	) as { filename: string }[]
+	return join(out, packed[0]!.filename)
+}
+
+const out = values.out ? resolve(values.out) : mkdtempSync(join(tmpdir(), "tui-kit-pack-"))
+const tarball = values.tarball ? resolve(values.tarball) : pack(out)
 
 // The tarball's files: src, the type files, README and licences, and nothing else.
-const out = values.out ? resolve(values.out) : mkdtempSync(join(tmpdir(), "tui-kit-pack-"))
-mkdirSync(out, { recursive: true })
-const packed = JSON.parse(
-	run(["npm", "pack", "--ignore-scripts", "--json", "--pack-destination", out], root),
-) as { filename: string; files: { path: string }[] }[]
-const tarball = join(out, packed[0]!.filename)
-const files = packed[0]!.files.map(({ path }) => path).sort()
+const files = run(["tar", "-tzf", tarball], root)
+	.split("\n")
+	.filter((line) => line.startsWith("package/") && !line.endsWith("/"))
+	.map((line) => line.slice("package/".length))
+	.sort()
 const scan = (folder: string) => [...new Bun.Glob(`${folder}/**/*`).scanSync({ cwd: root })]
 const expected = [...scan("src"), ...scan("dist/types"), "LICENSE", "README.md", "package.json"]
 const missing = expected.filter((file) => !files.includes(file))
@@ -49,6 +61,7 @@ if (missing.length > 0 || extra.length > 0)
 for (const file of ["dist/types/index.d.ts", "src/theme/LICENSE-OPENCODE"])
 	if (!files.includes(file)) fail(`the tarball has no ${file}`)
 console.log(`${tarball}: ${files.length} files, as expected.`)
+if (values.out) process.exit(0)
 
 // A throwaway app outside the repo, set up as the kit's README tells apps to.
 const app = mkdtempSync(join(tmpdir(), "tui-kit-app-"))
@@ -187,4 +200,4 @@ if (lines.join() !== "1") fail(`the lint rule reported lines [${lines.join()}], 
 console.log("The lint rule loaded from the package and reported the colour only.")
 
 rmSync(app, { recursive: true, force: true })
-if (!values.out) rmSync(out, { recursive: true, force: true })
+if (!values.tarball) rmSync(out, { recursive: true, force: true })
