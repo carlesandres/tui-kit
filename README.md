@@ -2,11 +2,10 @@
 
 The library of [OpenTUI](https://github.com/anomalyco/opentui) components that Carles extracts from his own terminal apps, so they look and behave consistently. Apps install it from npm as [`@carlesandres/tui-kit`](packages/tui-kit/README.md). The words used here are defined in [GLOSSARY.md](GLOSSARY.md).
 
-`@carlesandres/tui-kit` in [`packages/tui-kit`](packages/tui-kit) holds the theme code both apps share (see [Themes](#themes)) and no components yet. The first components will be, in this order:
+`@carlesandres/tui-kit` in [`packages/tui-kit`](packages/tui-kit) holds the theme code both apps share (see [Themes](#themes)) and its first component, the dialog (see [Dialog](#dialog)). The next components will be, in this order:
 
-1. A dialog, with a helper that shortens text by screen width.
-2. Shortcut hints.
-3. A one-line text input.
+1. Shortcut hints.
+2. A one-line text input.
 
 ## Principles
 
@@ -34,13 +33,21 @@ To move to a new release of `@opencode/theme`, change its version in `packages/t
 
 `src/lint/oxlint-theme-colors.mjs` is the oxlint rule `theme/no-hard-coded-color`, which fails on a colour written in the code. Each app loads it in its `.oxlintrc.json` and chooses the folders it covers. `bun run test` also runs oxlint with house's rules over the kit's `src/`, `dev/` and `test/`, and the colour rule over `src/`.
 
+## Dialog
+
+`packages/tui-kit/src/dialog/` is the dialog, a React component for `@opentui/react`, which both apps use. It draws a window over the page, with the page dimmed behind it: house's look outside, folio's inside (the title inside the frame with an optional detail, a rule, the content, a rule, and a row for key hints). Its colours are the theme's dialog tokens, `dialogColors()`; the dimming is the page's own background, partly see-through, because V2 has no token for it.
+
+- `Dialog.tsx` is the look. `test/dialog-look.test.tsx` checks it at 80x24 against a text snapshot, its colours token by token, a theme change while it is open, and narrow and wide terminals.
+- `dialog-keys.ts` keeps keys away from the screen behind: while a dialog is open, keys go to the app's `onKey`, then to Esc, which closes it by default, then to the element focused inside it, and never to the app's other key handlers. ctrl+c is left alone. Why, and what it doesn't cover, is in `docs/philosophy.md`. `test/dialog-keys.test.tsx` covers each case, with a screen behind that handles keys itself.
+- `src/text/truncate-text.ts` is `truncateText`, which shortens text to a number of terminal cells, counting wide characters and emoji as OpenTUI draws them. The dialog shortens its title and detail with it, and apps use it for their own text.
+
+`bun run --cwd packages/tui-kit dev/dialog-demo.tsx [theme] [tone] [rename|delete]` opens a small app with made-up content, for looking at the dialog in a real terminal. It isn't shipped.
+
 ## How the apps get the kit
 
 Apps install the package from npm at an exact version (`bun add --exact @carlesandres/tui-kit`), and update it on purpose. It ships `src/` as it is, the type files in `dist/types/`, the README and the licences, and nothing else. `dev/build-types.ts` writes the type files: npm runs it before packing (`prepack`), and the release runs it itself, because it packs with `--ignore-scripts`.
 
-`bun run --cwd packages/tui-kit pack:check` (`dev/check-pack.ts`) packs the kit as the release does and checks the tarball from outside the repo: its files, then a throwaway app that installs it, runs it with Bun, type-checks against its type files under stricter settings than the kit's and without `allowImportingTsExtensions`, and loads the lint rule. CI runs it on every pull request.
-
-Until house and folio switch to the package, they keep the copies of `src/` that their own scripts made from a pinned tui-kit commit. So until then, kit code still compiles under both apps' TypeScript settings and is formatted with oxfmt under house's settings (`.oxfmtrc.json`).
+`bun run --cwd packages/tui-kit pack:check` (`dev/check-pack.ts`) packs the kit as the release does and checks the tarball from outside the repo: its files, then a throwaway app that installs it, runs it with Bun, draws the dialog and closes it with Esc, type-checks against its type files under stricter settings than the kit's and without `allowImportingTsExtensions`, and loads the lint rule. CI runs it on every pull request.
 
 ## Development
 
@@ -48,7 +55,7 @@ Needs [Bun](https://bun.sh) 1.3.14 (see `.bun-version`).
 
 ```sh
 bun install --frozen-lockfile   # install from the lockfile
-bun run typecheck               # type-check every package under house's and folio's strict compiler settings
+bun run typecheck               # type-check every package under strict compiler settings
 bun run test                    # check the format and lint, then run the tests
 bun run --cwd packages/tui-kit pack:check   # pack the kit and check it from a throwaway app
 bun run changeset               # write a release note for the next version

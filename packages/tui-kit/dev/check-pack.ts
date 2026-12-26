@@ -1,7 +1,8 @@
 /**
  * Packs the kit as npm would publish it and checks the tarball from outside the repo, as an app sees
- * it: the files it holds, then a throwaway app that installs it, runs it with Bun, type-checks
- * against its type files under stricter settings than the kit's, and loads the lint rule.
+ * it: the files it holds, then a throwaway app that installs it, runs it with Bun, draws the dialog
+ * and closes it with Esc, type-checks against its type files under stricter settings than the
+ * kit's, and loads the lint rule.
  *
  *   bun run pack:check                      # pack, check it all, then delete the tarball
  *   bun run pack:check --out <dir>          # pack into <dir> and check its files only
@@ -58,7 +59,12 @@ const missing = expected.filter((file) => !files.includes(file))
 const extra = files.filter((file) => !expected.includes(file))
 if (missing.length > 0 || extra.length > 0)
 	fail(`the tarball's files are wrong. Missing: ${missing.join(", ")}. Extra: ${extra.join(", ")}`)
-for (const file of ["dist/types/index.d.ts", "src/theme/LICENSE-OPENCODE"])
+for (const file of [
+	"dist/types/index.d.ts",
+	"dist/types/dialog/Dialog.d.ts",
+	"dist/types/text/truncate-text.d.ts",
+	"src/theme/LICENSE-OPENCODE",
+])
 	if (!files.includes(file)) fail(`the tarball has no ${file}`)
 console.log(`${tarball}: ${files.length} files, as expected.`)
 if (values.out) process.exit(0)
@@ -66,6 +72,7 @@ if (values.out) process.exit(0)
 // A throwaway app outside the repo, set up as the kit's README tells apps to.
 const app = mkdtempSync(join(tmpdir(), "tui-kit-app-"))
 const opentui = kit.devDependencies["@opentui/core"]
+const { react, "@opentui/react": opentuiReact, "@types/react": reactTypes } = kit.devDependencies
 const write = (file: string, text: string) => writeFileSync(join(app, file), `${text.trim()}\n`)
 write(
 	"package.json",
@@ -73,9 +80,15 @@ write(
 		name: "tui-kit-pack-check",
 		private: true,
 		type: "module",
-		dependencies: { "@carlesandres/tui-kit": `file:${tarball}`, "@opentui/core": opentui },
+		dependencies: {
+			"@carlesandres/tui-kit": `file:${tarball}`,
+			"@opentui/core": opentui,
+			"@opentui/react": opentuiReact,
+			react,
+		},
 		devDependencies: {
 			"@types/bun": workspace.devDependencies["@types/bun"],
+			"@types/react": reactTypes,
 			typescript: workspace.devDependencies.typescript,
 		},
 		// @opencode/theme pins its own OpenTUI; the README tells apps to override it.
@@ -89,6 +102,8 @@ const compilerOptions = {
 	module: "NodeNext",
 	moduleResolution: "NodeNext",
 	lib: ["ES2022"],
+	jsx: "react-jsx",
+	jsxImportSource: "@opentui/react",
 	types: ["bun"],
 	strict: true,
 	exactOptionalPropertyTypes: true,
@@ -104,16 +119,20 @@ const compilerOptions = {
 	skipLibCheck: true,
 	noEmit: true,
 }
-write("tsconfig.json", JSON.stringify({ compilerOptions, include: ["app.ts"] }))
+write("tsconfig.json", JSON.stringify({ compilerOptions, include: ["app.tsx"] }))
 write(
-	"app.ts",
+	"app.tsx",
 	`
 import type { RGBA } from "@opentui/core"
+import { createTestRenderer } from "@opentui/core/testing"
+import { createRoot } from "@opentui/react"
 import {
 	colors,
+	Dialog,
 	dialogColors,
 	getThemeDefinition,
 	setActiveTheme,
+	truncateText,
 	type ResolvedTheme,
 	type ThemeDocument,
 } from "@carlesandres/tui-kit"
@@ -133,7 +152,40 @@ const document: ThemeDocument = nord.document
 setActiveTheme({ ...nord, document }, "dark")
 const text: RGBA = colors.text.base
 const dialog: ResolvedTheme = dialogColors()
-console.log(JSON.stringify({ before, text: text.toInts(), dialog: dialog.background.base.a }))
+
+const screen = await createTestRenderer({ width: 40, height: 12 })
+let closed = false
+createRoot(screen.renderer).render(
+	<box width="100%" height="100%">
+		<Dialog
+			title="Pack check"
+			detail="a detail too long to fit"
+			width={30}
+			hints={<text>esc close</text>}
+			onClose={() => {
+				closed = true
+			}}
+		>
+			<text>{truncateText("content that is too long", 12)}</text>
+		</Dialog>
+	</box>,
+)
+await Bun.sleep(20)
+await screen.renderOnce()
+const drawn = screen.captureCharFrame()
+screen.mockInput.pressKey("ESCAPE")
+await Bun.sleep(100)
+screen.renderer.destroy()
+console.log(
+	JSON.stringify({
+		before,
+		text: text.toInts(),
+		dialog: dialog.background.base.a,
+		drawn: ["Pack check · a detail t…", "content tha…", "esc close"].every((part) => drawn.includes(part)),
+		closed,
+	}),
+)
+process.exit(0)
 `,
 )
 write("lint-me.ts", `export const x = { fg: "red" }\nexport const cfg = "prod"`)
@@ -153,10 +205,12 @@ if (opentuis.length !== 1)
 	fail(`the app installed ${opentuis.length} copies of OpenTUI: ${opentuis}`)
 
 // It runs with Bun.
-const result = JSON.parse(run([process.execPath, "app.ts"], app)) as Record<string, unknown>
+const result = JSON.parse(run([process.execPath, "app.tsx"], app)) as Record<string, unknown>
 if (!String(result["before"]).includes("Call setActiveTheme first"))
 	fail(`reading colors before setActiveTheme said: ${String(result["before"])}`)
 if (result["dialog"] !== 1) fail(`the dialog background is not opaque: ${String(result["dialog"])}`)
+if (result["drawn"] !== true) fail("the dialog did not draw its title, detail, content and hints")
+if (result["closed"] !== true) fail("Esc did not close the dialog")
 console.log(`The app ran with Bun: ${JSON.stringify(result)}`)
 
 // It type-checks, and the kit's types come from its .d.ts files, never from its source.

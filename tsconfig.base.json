@@ -4,6 +4,8 @@
 		"module": "NodeNext",
 		"moduleDetection": "force",
 		"lib": ["ES2022"],
+		"jsx": "react-jsx",
+		"jsxImportSource": "@opentui/react",
 		"verbatimModuleSyntax": true,
 		"rewriteRelativeImportExtensions": true,
 		"strict": true,

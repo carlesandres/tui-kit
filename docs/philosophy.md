@@ -36,15 +36,43 @@ The theme code is the first glue code in the kit: both apps load and switch open
 
 ## Dependency rules
 
-**Choice:** OpenTUI (`@opentui/core`) is a peer dependency that accepts 0.9.17 and later 0.9 releases, and the kit's own development dependency on it is exact. `@opencode/theme` is a regular dependency at an exact version, the release `resolve.js` was copied from, and the kit re-exports the types apps need from it (`ResolvedTheme`, `ThemeDocument`). Apps override the OpenTUI version that `@opencode/theme` pins for itself with their own.
+**Choice:** OpenTUI (`@opentui/core`) is a peer dependency that accepts 0.9.17 and later 0.9 releases, and the kit's own development dependency on it is exact. So are OpenTUI's React renderer (`@opentui/react`), at the same 0.9 range, and React, from 19.2. `@opencode/theme` is a regular dependency at an exact version, the release `resolve.js` was copied from, and the kit re-exports the types apps need from it (`ResolvedTheme`, `ThemeDocument`). Apps override the OpenTUI version that `@opencode/theme` pins for itself with their own.
 
-**Why:** an app and the kit must share one OpenTUI, so the app chooses it, and the kit's tests run on one exact version. A 0.x release can break things, so the range stops before 0.10. `@opencode/theme` is the other way round: `resolve.js` gives what one release of it gives, so the kit, not each app, chooses that release, and an app can't pick one that disagrees with it. The kit loads it only for its types, so it costs an app nothing at run time. This replaces the rule that each app pins `@opencode/theme` itself. Without the override, an app would install a second OpenTUI, for `@opencode/theme`'s types only.
+**Why:** an app and the kit must share one OpenTUI, so the app chooses it, and the kit's tests run on one exact version. Both apps draw with React, so the dialog is a React component, and it must use the app's own React and renderer: a second copy of either would not see the app's components or keys. A 0.x release can break things, so the range stops before 0.10. `@opencode/theme` is the other way round: `resolve.js` gives what one release of it gives, so the kit, not each app, chooses that release, and an app can't pick one that disagrees with it. The kit loads it only for its types, so it costs an app nothing at run time. This replaces the rule that each app pins `@opencode/theme` itself. Without the override, an app would install a second OpenTUI, for `@opencode/theme`'s types only.
 
 ## Default behaviours with overrides
 
 **Choice:** components ship with sensible default behaviours (a dialog closes on Esc) that the app can switch off or decide per key press. Looks are never overridden.
 
 **Why:** if components only drew themselves, each app would repeat the same key handling and get it subtly different. If the behaviour were fixed, it would break cases such as a form with unsaved text.
+
+## A dialog keeps keys from the screen behind
+
+**Choice:** while a dialog is open, no key except ctrl+c reaches the app's own key handlers or anything focused behind the dialog. The dialog adds its key listener ahead of every other one, stops each key there, and hands it on itself: to the app's `onKey`, then to Esc, then to the element focused inside the dialog, calling that element's `onKeyDown` and `handleKeyPress` as OpenTUI would. ctrl+c goes on untouched, so an app's own handler and OpenTUI's `exitOnCtrlC` work as if no dialog were open.
+
+**Why:** in OpenTUI, a key goes first to every listener on `renderer.keyInput` (where `useKeyboard` adds the app's), in the order they were added, and then to the focused element. A listener can stop it, but that stops it for the focused element too, so a dialog that stopped keys for the screen behind would also stop them reaching its own text input. Each option in TUI-8 was tested on OpenTUI 0.9.17, with a screen that handles keys itself and an input or textarea focused inside the dialog:
+
+| Option | Result |
+|---|---|
+| Nothing (each app ignores keys itself) | Works, but every key reaches the screen's handler too, and each app must check whether a dialog is open |
+| A listener ahead of the others that stops each key | The screen gets nothing, but neither does the input inside the dialog |
+| The same, handing the key on to the element focused inside the dialog | The screen gets nothing; inputs and textareas type, with their own key bindings; ctrl+c still reaches the app and still ends one with `exitOnCtrlC` |
+| `@opentui/keymap`: a `key` or `key:after` intercept that consumes the key | Stopping it stops the input too; only preventing its default lets the screen's `useKeyboard` handler see it. Same limit as plain OpenTUI, since the keymap uses the same listener list |
+| `@opentui/keymap`: a top-priority layer | A layer only catches the keys bound in it; there is no binding for any key, so every other key goes on to the screen |
+| A "dialog open" signal that apps read | Works, but it is the first option with help: each app must still ignore the keys |
+| A modal layer in OpenTUI | Doesn't exist in 0.9.17; would need an upstream change |
+
+The third is reliable on 0.9.17: it uses only OpenTUI's public interface (`keyInput.prependListener`, `currentFocusedRenderable`, `onKeyDown`, `handleKeyPress`), and `test/dialog-keys.test.tsx` fails if it stops working, for example after an OpenTUI update. It needs no new dependency. The keymap would have added one to both apps and still not solved it.
+
+**What it guarantees:** while a dialog is open, the app's `useKeyboard` handlers, including ones added after it opened, and any element focused behind it get no key except ctrl+c. Esc closes only the top dialog, once. A dialog opened over another takes the keys until it closes, and then the one below does. Keys reach the screen again once the last dialog closes.
+
+**What it doesn't:** pasted text is not a key, so the app's `usePaste` handlers still get it, as does the focused element; key releases (`keyrelease`) are not stopped; mouse clicks and scrolling are not part of it. Each app moves its dialog keys from its own handler into the dialog's `onKey`. A listener added with `prependListener` after the dialog opened would run before it. The focused element's `onKeyDown` and `handleKeyPress` are called by the dialog rather than by OpenTUI, so if a later OpenTUI does more than those two for a focused element, the dialog's tests are where it shows.
+
+## Text widths as OpenTUI draws them
+
+**Choice:** `truncateText` measures text with Bun's `Bun.stringWidth`, not the `string-width` package both apps used.
+
+**Why:** the kit is Bun only, so it costs no dependency, and it agrees with the cells OpenTUI 0.9.17 draws for every character tested, including emoji made of several code points, flags, keycaps, and characters such as ❤ and ⚠ that `string-width` 7.2 counts as two cells while OpenTUI draws one. A test in `test/truncate-text.test.tsx` checks that agreement against OpenTUI's own drawing.
 
 ## Public, on npm
 

@@ -1,7 +1,9 @@
 # @carlesandres/tui-kit
 
-Shared code for terminal apps built with [OpenTUI](https://github.com/anomalyco/opentui) and coloured by opencode V2 themes. It holds the theme code that [house](https://github.com/carlesandres/house) and folio share, and no components yet:
+Shared code for terminal apps built with [OpenTUI](https://github.com/anomalyco/opentui) and its React renderer, coloured by opencode V2 themes. It holds what [house](https://github.com/carlesandres/house) and folio share:
 
+- `Dialog`, a window over the page that takes the keys while it is open (see [Show a dialog](#show-a-dialog));
+- `truncateText`, which shortens text to a number of terminal cells;
 - the 33 themes opencode ships, in its V2 format (`themeDefinitions`, `getThemeDefinition`, `isThemeId`);
 - `colors`, the active theme's tokens, `dialogColors()` for anything that floats over the page, and `setActiveTheme` to change both;
 - `resolveThemeDocument` and `themeModes`, opencode's own resolver without its slow import of effect;
@@ -14,11 +16,14 @@ The package ships its TypeScript source, and [Bun](https://bun.sh) 1.3.14 or lat
 
 ## Install
 
-Install an exact version, with OpenTUI 0.9.17 or a later 0.9 release:
+Install an exact version, with OpenTUI and its React renderer at the same 0.9 release, 0.9.17 or later, and React 19.2 or later:
 
 ```sh
-bun add --exact @carlesandres/tui-kit @opentui/core
+bun add --exact @carlesandres/tui-kit @opentui/core @opentui/react react
+bun add --exact --dev @types/react
 ```
+
+The type files of `Dialog` use React's types, so type-checking needs `@types/react`.
 
 The kit depends on `@opencode/theme` at the exact release its resolver was copied from, for its types. That package pins its own OpenTUI, so override it with yours in your `package.json`, or you install a second OpenTUI:
 
@@ -47,6 +52,51 @@ const dialog = dialogColors().background.base // opaque, even where the page is 
 ```
 
 `setActiveTheme` takes a tone, `"dark"` or `"light"`; a theme with only one uses it for both. `themeDefinitions` lists every theme, in the order an app cycles through them.
+
+## Show a dialog
+
+Render `Dialog` as a child of the box that fills the terminal, while it is open. It centres itself and dims the page behind it.
+
+```tsx
+import { Dialog, dialogColors, truncateText } from "@carlesandres/tui-kit"
+
+const width = Math.min(64, terminalWidth - 4) // border included; the content is 6 cells narrower
+
+{renaming && (
+	<Dialog
+		title="Rename"
+		detail={file.path} // optional, after the title, shortened to fit
+		width={width}
+		hints={<text fg={dialogColors().text.muted}>{"enter rename  esc cancel"}</text>}
+		onClose={() => setRenaming(false)}
+		onKey={(key) => {
+			if (key.name === "return") {
+				key.preventDefault() // the input doesn't get it
+				rename(name)
+			}
+		}}
+	>
+		<input focused value={name} onInput={setName} />
+	</Dialog>
+)}
+```
+
+- **Size**: `width` and the optional `height` are the frame's size in cells, border included. Without `height`, the frame is as tall as its content. The app chooses both from the terminal's size; the dialog shortens its title and detail to fit.
+- **Esc** calls `onClose`. Pass `closeOnEscape={false}` to switch that off, or call `key.preventDefault()` in `onKey` to decide for each press, for example to keep a form with unsaved text open.
+- **Keys**: while a dialog is open, every key except ctrl+c goes to its `onKey`, then to Esc, then to the element focused inside it, such as an input or a textarea. Your app's other key handlers (`useKeyboard`) and anything focused behind the dialog get none of them, so its keys live in `onKey`. `key.preventDefault()` there keeps a key from the focused element. A dialog opened over another takes the keys until it closes.
+- **ctrl+c** is left alone: your app's handlers and OpenTUI's `exitOnCtrlC` get it as if no dialog were open, and `onKey` doesn't.
+- **Pasted text** is not a key: your app's `usePaste` handlers and the focused element get it as before.
+- **Colours** come from `dialogColors()`; use it for the content and hints too. The look is the same in every app, and changes only with the theme.
+
+## Shorten text
+
+`truncateText(text, width, suffix?)` returns `text` in at most `width` terminal cells, shortened at the end with `…` when it doesn't fit. Wide characters and most emoji take two cells, as OpenTUI draws them, and a character is never split. A `suffix` stays whole after the `…`, unless there is no room for it. Pass text without tabs or other control characters.
+
+```ts
+truncateText("Weekly review", 8) // "Weekly…"
+truncateText("日本語テキスト", 6) // "日本…"
+truncateText("Weekly review (2)", 12, " (2)") // "Weekly… (2)"
+```
 
 ## Turn on the lint rule
 

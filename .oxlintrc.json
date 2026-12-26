@@ -6,7 +6,7 @@
 	},
 	"overrides": [
 		{
-			// The same plugins and rules as house's config, which also lints the copies there.
+			// The same plugins and rules as house's config.
 			"files": ["packages/tui-kit/src/**"],
 			"rules": { "theme/no-hard-coded-color": "error" }
 		}
