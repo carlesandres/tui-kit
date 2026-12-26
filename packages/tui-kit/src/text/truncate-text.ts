@@ -18,9 +18,10 @@ const startWithin = (text: string, width: number): string => {
 
 /**
  * `text` in at most `width` terminal cells: as it is when it fits, otherwise shortened at the end
- * with `…`. A `suffix` stays whole after the `…`, unless even `…` and the suffix don't fit, when
- * only `…` is left. Widths are measured as OpenTUI draws them: wide characters and most emoji take
- * two cells. Tabs and other control characters are not measured, so pass text without them.
+ * with `…`. A `suffix` stays whole after the `…` when the width leaves at least one cell for the
+ * text; otherwise only `…` is left. Widths are measured as OpenTUI draws them: wide characters and
+ * most emoji take two cells. Tabs and other control characters are not measured, so pass text
+ * without them.
  */
 export const truncateText = (text: string, width: number, suffix = ""): string => {
 	if (!(width > 0)) return ""

@@ -16,7 +16,7 @@ The package ships its TypeScript source, and [Bun](https://bun.sh) 1.3.14 or lat
 
 ## Install
 
-Install an exact version, with OpenTUI and its React renderer at the same 0.9 release, 0.9.17 or later, and React 19.2 or later:
+Install an exact version, with OpenTUI and its React renderer at the same 0.9 release, 0.9.17 or later, and React 19 from 19.2:
 
 ```sh
 bun add --exact @carlesandres/tui-kit @opentui/core @opentui/react react
@@ -90,7 +90,7 @@ const width = Math.min(64, terminalWidth - 4) // border included; the content is
 
 ## Shorten text
 
-`truncateText(text, width, suffix?)` returns `text` in at most `width` terminal cells, shortened at the end with `…` when it doesn't fit. Wide characters and most emoji take two cells, as OpenTUI draws them, and a character is never split. A `suffix` stays whole after the `…`, unless there is no room for it. Pass text without tabs or other control characters.
+`truncateText(text, width, suffix?)` returns `text` in at most `width` terminal cells, shortened at the end with `…` when it doesn't fit. Wide characters and most emoji take two cells, as OpenTUI draws them, and a character is never split. A `suffix` stays whole after the `…` when the width leaves at least one cell for the text; otherwise only `…` is left. Pass text without tabs or other control characters.
 
 ```ts
 truncateText("Weekly review", 8) // "Weekly…"
