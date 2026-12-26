@@ -26,6 +26,8 @@ The decisions behind tui-kit and the reason for each. This document replaces ADR
 
 **Why:** glue code can be a guess like any other code. A workaround answers a known problem in a package both apps will use, so it should be written, and later removed, in one place.
 
+The theme code is the first glue code in the kit: both apps load and switch opencode V2 themes the same way. Its workaround is `resolve.js`, opencode's resolver without the package's import of effect; that import costs about 47 ms and 44 MB at start-up.
+
 ## Exact versions
 
 **Choice:** each app must pin exact versions of `@opencode/theme` and OpenTUI.
@@ -40,13 +42,13 @@ The decisions behind tui-kit and the reason for each. This document replaces ADR
 
 ## Private for now
 
-**Choice:** the kit stays private. Folio, which is private, can depend on it. House will hold copies instead: a script will copy the components from a pinned tui-kit commit, and house's CI (its automatic checks) will fail if the copies are edited by hand. **This is planned; neither the script nor the check exists yet.**
+**Choice:** the kit stays private. Both apps hold copies instead: a script in each app copies `packages/tui-kit/src/` from a pinned tui-kit commit, and the app's tests (its automatic checks) fail if the copies are edited by hand.
 
-**Why:** house is public, and depending on a private package would break its builds for everyone else. The pinned commit and the check stop the copies from drifting away from the kit.
+**Why:** house is public, and depending on a private package would break its builds for everyone else. Folio is private and could depend on the kit, but its CI would need a token to install a private GitHub repo, and one way of working for both apps is simpler. The pinned commit and the check stop the copies from drifting away from the kit.
 
 ## TypeScript source, no build step
 
-**Choice:** the kit ships its TypeScript source as it is.
+**Choice:** the kit ships its source as it is: TypeScript, plus JavaScript where the code is copied from opencode or is an oxlint plugin.
 
 **Why:** there is no build to maintain, and the files copied into house are the same ones written here.
 
@@ -54,4 +56,4 @@ The decisions behind tui-kit and the reason for each. This document replaces ADR
 
 **Choice:** no theme standard, theme checker, theme grades or theme collection for now.
 
-**Why:** sharing components between two apps needs none of them.
+**Why:** sharing components between two apps needs none of them. The 33 themes the kit holds are not such a collection: they are opencode's own themes, unchanged, which both apps already shipped.
