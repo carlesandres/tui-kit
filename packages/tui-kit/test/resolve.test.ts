@@ -132,8 +132,7 @@ describe("the copied name lists", () => {
 		expect(literals.ActionVariant.literals).toEqual(opencode.ActionVariant.literals)
 		expect(literals.ActionState.literals).toEqual(opencode.ActionState.literals)
 	})
-	test("come from the @opencode/theme release the kit is tested with", () => {
-		expect(pkg.devDependencies["@opencode/theme"]).toBe(OPENCODE_THEME_VERSION)
-		expect(pkg.peerDependencies["@opencode/theme"]).toBe(OPENCODE_THEME_VERSION)
+	test("come from the @opencode/theme release the kit depends on", () => {
+		expect(pkg.dependencies["@opencode/theme"]).toBe(OPENCODE_THEME_VERSION)
 	})
 })

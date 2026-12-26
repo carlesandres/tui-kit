@@ -26,6 +26,22 @@ const BAD = {
 	"a fallback colour": `export const x = (a?: string) => ({ textColor: a ?? "white" })`,
 	"a default parameter": `export const x = ({ fg = "gray" }) => fg`,
 	"a colour helper": `import { red } from "@opentui/core"\nexport const x = red("x")`,
+	"a colour named bg": `export const bg = "black"`,
+	"a colour named color": `export const color = "red"`,
+	"a colour named colour": `export const colour = "red"`,
+	"a colour in a selectionBg key": `export const x = { selectionBg: "blue" }`,
+	"a colour in a camelCase Fg key": `export const x = { headerFg: "white" }`,
+	"a colour named FG": `export const FG = "red"`,
+	"a colour named SELECTION_BG": `export const SELECTION_BG = "blue"`,
+	"a colour named BORDER_COLOR": `export const BORDER_COLOR = "gray"`,
+}
+
+/** Names that only end in the letters fg or bg, holding text that is not a colour. */
+const NOT_COLOR_NAMES = {
+	cfg: `export const cfg = "prod"`,
+	dbg: `export const dbg = "on"`,
+	"a camelCase name ending in cfg": `export const appCfg = "prod"`,
+	"a constant ending in CFG": `export const APP_CFG = "prod"`,
 }
 
 const GOOD = `
@@ -50,6 +66,9 @@ beforeAll(() => {
 	writeFileSync(join(dir, ".oxlintrc.json"), JSON.stringify(config))
 	Object.values(BAD).forEach((code, i) => writeFileSync(join(dir, `bad-${i}.tsx`), code))
 	writeFileSync(join(dir, "good.tsx"), GOOD)
+	Object.values(NOT_COLOR_NAMES).forEach((code, i) =>
+		writeFileSync(join(dir, `name-${i}.tsx`), code),
+	)
 	const result = Bun.spawnSync([oxlint, "-c", ".oxlintrc.json", "--format", "json", "."], {
 		cwd: dir,
 	})
@@ -70,4 +89,10 @@ describe("theme/no-hard-coded-color", () => {
 	test("accepts theme tokens, transparency, comments and text that is not a colour", () => {
 		expect(flagged.get("good.tsx")).toBeUndefined()
 	})
+	test.each(Object.keys(NOT_COLOR_NAMES).map((name, i) => [name, i] as const))(
+		"accepts text in %s",
+		(_name, i) => {
+			expect(flagged.get(`name-${i}.tsx`)).toBeUndefined()
+		},
+	)
 })

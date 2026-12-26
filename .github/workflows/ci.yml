@@ -38,13 +38,10 @@ jobs:
       - name: Typecheck
         run: bun run typecheck
 
-      # The test script is not on main yet. Once it is, replace this whole step with `run: bun run test`.
-      # `bun run --if-present test` does not work here: without the script, Bun runs the system's own `test` program, which fails.
       - name: Test
-        run: |
-          has_tests=$(bun -p 'Boolean(require("./package.json").scripts?.test)')
-          if [ "$has_tests" = "false" ]; then
-            echo "::notice::No test script in package.json yet, so no tests ran."
-          else
-            bun run test
-          fi
+        run: bun run test
+
+      # Packs the kit as the release does and checks the tarball from a throwaway app
+      # (packages/tui-kit/dev/check-pack.ts). It uses the runner's own npm.
+      - name: Check the package
+        run: bun run --cwd packages/tui-kit pack:check
