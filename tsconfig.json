@@ -1,0 +1,9 @@
+{
+	"extends": "./tsconfig.base.json",
+	"compilerOptions": {
+		// Stricter than tsconfig.base.json: an unused parameter fails too.
+		"noUnusedParameters": true
+	},
+	// The release script and its tests; each package has its own tsconfig.json.
+	"include": ["dev/**/*.ts", "test/**/*.ts"]
+}
