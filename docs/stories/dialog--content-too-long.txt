@@ -1,7 +1,7 @@
  Recipes                                                     10 recipes
 ────────────────────────────────────────────────────────────────────────
           ┌──────────────────────────────────────────────────┐
-   Lemon a│  Add an ingredient · Miso aubergine with rice    │
+   Lemon a│  Add an ingredient · 20 ingredients              │
    Spiced │  ──────────────────────────────────────────────  │
  ▸ Miso au│    Anchovies                                     │
    Saffron│    Basil                                         │

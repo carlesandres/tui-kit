@@ -34,10 +34,8 @@
 <text x="170" y="75" textLength="20" lengthAdjust="spacingAndGlyphs" direction="ltr" unicode-bidi="bidi-override" fill="#eceff4" font-weight="bold">an</text>
 <text x="200" y="75" textLength="100" lengthAdjust="spacingAndGlyphs" direction="ltr" unicode-bidi="bidi-override" fill="#eceff4" font-weight="bold">ingredient</text>
 <text x="310" y="75" textLength="10" lengthAdjust="spacingAndGlyphs" direction="ltr" unicode-bidi="bidi-override" fill="#b2b6be">·</text>
-<text x="330" y="75" textLength="40" lengthAdjust="spacingAndGlyphs" direction="ltr" unicode-bidi="bidi-override" fill="#eceff4">Miso</text>
-<text x="380" y="75" textLength="90" lengthAdjust="spacingAndGlyphs" direction="ltr" unicode-bidi="bidi-override" fill="#eceff4">aubergine</text>
-<text x="480" y="75" textLength="40" lengthAdjust="spacingAndGlyphs" direction="ltr" unicode-bidi="bidi-override" fill="#eceff4">with</text>
-<text x="530" y="75" textLength="40" lengthAdjust="spacingAndGlyphs" direction="ltr" unicode-bidi="bidi-override" fill="#eceff4">rice</text>
+<text x="330" y="75" textLength="20" lengthAdjust="spacingAndGlyphs" direction="ltr" unicode-bidi="bidi-override" fill="#eceff4">20</text>
+<text x="360" y="75" textLength="110" lengthAdjust="spacingAndGlyphs" direction="ltr" unicode-bidi="bidi-override" fill="#eceff4">ingredients</text>
 <text x="30" y="95" textLength="60" lengthAdjust="spacingAndGlyphs" direction="ltr" unicode-bidi="bidi-override" fill="#7c818a">Spiced</text>
 <text x="10" y="115" textLength="10" lengthAdjust="spacingAndGlyphs" direction="ltr" unicode-bidi="bidi-override" fill="#7c818a">▸</text>
 <text x="30" y="115" textLength="40" lengthAdjust="spacingAndGlyphs" direction="ltr" unicode-bidi="bidi-override" fill="#7c818a">Miso</text>

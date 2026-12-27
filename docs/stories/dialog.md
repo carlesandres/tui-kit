@@ -2,7 +2,7 @@
 
 ## Content Too Long
 
-Content taller than the window allows is cut at the bottom of the frame\, and the title and hints stay<span></span>\. The frame keeps 2 rows clear of the window\'s top and bottom edges\, so it never covers a header or footer<span></span>\. The content doesn\'t scroll yet<span></span>\.
+Content taller than the window allows is cut at the bottom of the frame\, and the title and hints stay<span></span>\. Here the detail counts all 20 ingredients\, but fewer rows fit\, so the rest of the list is cut<span></span>\. The frame keeps 2 rows clear of the window\'s top and bottom edges\, so it never covers a header or footer<span></span>\. The content doesn\'t scroll yet<span></span>\.
 
 ![Dialog\: Content Too Long](dialog--content-too-long.svg)
 

@@ -240,11 +240,10 @@ export const HintsOnTheRight = meta.story({
 })
 
 export const ContentTooLong = meta.story({
-	description:
-		"Content taller than the window allows is cut at the bottom of the frame, and the title and hints stay. The frame keeps 2 rows clear of the window's top and bottom edges, so it never covers a header or footer. The content doesn't scroll yet.",
+	description: `Content taller than the window allows is cut at the bottom of the frame, and the title and hints stay. Here the detail counts all ${ingredients.length} ingredients, but fewer rows fit, so the rest of the list is cut. The frame keeps 2 rows clear of the window's top and bottom edges, so it never covers a header or footer. The content doesn't scroll yet.`,
 	args: {
 		title: "Add an ingredient",
-		detail: recipe,
+		detail: `${ingredients.length} ingredients`,
 		hints: (
 			<Hints
 				items={[
