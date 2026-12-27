@@ -13,6 +13,7 @@ The library of [OpenTUI](https://github.com/anomalyco/opentui) components that C
 
 - **Two apps or nothing.** A component joins only when house and folio both need it, and both switch to it. Tools for developing and documenting components don't need two apps, because no app installs them.
 - **One component at a time.** Both apps use a component before work on the next one starts.
+- **A component joins with its stories.** Its first pull request adds a story for each situation it handles, and their pictures in the docs.
 - **Colours come from opencode.** Components take them straight from the app's opencode V2 theme, using its token names. The kit has no tokens of its own, and the only themes it holds are opencode's own.
 - **Default behaviours, with overrides.** Components do the common thing when the app says nothing (a dialog closes on Esc), and the app can switch that off or decide case by case.
 - **Exact versions.** Each app installs an exact version of the kit and of OpenTUI. The kit sets the version of `@opencode/theme`.
@@ -41,7 +42,10 @@ To move to a new release of `@opencode/theme`, change its version in `packages/t
 
 - `Dialog.tsx` is the look. `test/dialog-look.test.tsx` checks it at 80x24 against a text snapshot, its colours token by token, a theme change while it is open, and narrow and wide terminals. `test/dialog-options.test.tsx` checks the title in the border and the hints on the right, and `test/dialog-height.test.tsx` the height limit, with short and long content, a resize and a very short terminal.
 - `dialog-keys.ts` keeps keys away from the screen behind: while a dialog is open, keys go to the app's `onKey`, then to Esc, which closes it by default, then to the element focused inside it, and never to the app's other key handlers. ctrl+c is left alone. Why, and what it doesn't cover, is in `docs/philosophy.md`. `test/dialog-keys.test.tsx` covers each case, with a screen behind that handles keys itself.
+- `stories/dialog.stories.tsx` holds the dialog's stories, each over a made-up page of recipes, with the title inside and in the border, the hints on the left and right, content that is too long, a narrow terminal and a name being typed. `test/stories.test.ts` checks that no two of them give the same picture.
 - `src/text/truncate-text.ts` is `truncateText`, which shortens text to a number of terminal cells, counting wide characters and emoji as OpenTUI draws them. The dialog shortens its title and detail with it, and apps use it for their own text.
+
+The kit's stories are drawn with tuibook, a development dependency of the kit. `packages/tui-kit/stories.config.tsx` lists three of the kit's themes, each in one tone, that they can be drawn in (the stories use nord, dark, unless they name another; `tuibook capture --theme` draws them all in one), makes the chosen one active before each story, and sends the pictures to [`docs/stories`](docs/stories), where each component has its docs page, such as [the dialog's](docs/stories/dialog.md). The stories and the config sit outside `src/`, so they never ship. `bun run --cwd packages/tui-kit stories` saves the pictures again after a change; the kit's `bun run test` fails while they are out of date. The pictures in the kit's README link to the files on `main`, so that npm shows them too.
 
 `bun run --cwd packages/tui-kit dev/dialog-demo.tsx [theme] [tone] [rename|delete|pick] [border] [right]` opens a small app with made-up content, for looking at the dialog in a real terminal. It isn't shipped.
 
@@ -59,6 +63,7 @@ Needs [Bun](https://bun.sh) 1.3.14 (see `.bun-version`). CI runs `pack:check` fo
 bun install --frozen-lockfile   # install from the lockfile
 bun run typecheck               # type-check every package under strict compiler settings
 bun run test                    # check the format and lint, then run the tests
+bun run --cwd packages/tui-kit stories      # save the pictures and docs pages of the kit's stories
 bun run --cwd packages/tui-kit pack:check   # pack the kit and check it from a throwaway app
 bun run --cwd packages/tuibook pack:check   # pack tuibook and check it from a throwaway project
 bun run changeset               # write a release note for the next version

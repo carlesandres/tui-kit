@@ -1,0 +1,17 @@
+{
+	"files": [
+		"dialog--content-too-long.svg",
+		"dialog--content-too-long.txt",
+		"dialog--hints-on-the-right.svg",
+		"dialog--hints-on-the-right.txt",
+		"dialog--name-being-typed.svg",
+		"dialog--name-being-typed.txt",
+		"dialog--narrow-window.svg",
+		"dialog--narrow-window.txt",
+		"dialog--title-in-border.svg",
+		"dialog--title-in-border.txt",
+		"dialog--title-inside.svg",
+		"dialog--title-inside.txt",
+		"dialog.md"
+	]
+}

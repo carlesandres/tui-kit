@@ -6,8 +6,13 @@
 	},
 	"overrides": [
 		{
-			// The same plugins and rules as house's config.
-			"files": ["packages/tui-kit/src/**"],
+			// The same plugins and rules as house's config. The stories take their colours from the theme
+			// too, so their pictures show the kit as an app would draw it.
+			"files": [
+				"packages/tui-kit/src/**",
+				"packages/tui-kit/stories/**",
+				"packages/tui-kit/stories.config.tsx"
+			],
 			"rules": { "theme/no-hard-coded-color": "error" }
 		}
 	]

@@ -1,0 +1,22 @@
+ Recipes                                                     10 recipes
+────────────────────────────────────────────────────────────────────────
+          ┌──────────────────────────────────────────────────┐
+   Lemon a│  Add an ingredient · 20 ingredients              │
+   Spiced │  ──────────────────────────────────────────────  │
+ ▸ Miso au│    Anchovies                                     │
+   Saffron│    Basil                                         │
+   Yakisob│    Bay leaves                                    │
+   Rhubarb│  ▸ Black beans                                   │
+   Charred│    Butter                                        │
+   Slow-co│    Capers                                        │
+   Plum an│    Cardamom                                      │
+   Green c│    Chickpeas                                     │
+          │    Cinnamon                                      │
+          │    Coriander                                     │
+          │    Cumin                                         │
+          │    Dill                                          │
+          │  ──────────────────────────────────────────────  │
+          │  ↑↓ move   enter add   esc close                 │
+          └──────────────────────────────────────────────────┘
+────────────────────────────────────────────────────────────────────────
+ n new   r rename   d delete   q quit
