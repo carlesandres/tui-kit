@@ -295,7 +295,7 @@ describe("plan", () => {
 			sha,
 		)
 		expect(result.errors[0]).toBe(
-			"@carlesandres/tui-kit: could not ask npm, so rerun this job. npm ERR! code ETIMEDOUT",
+			"@carlesandres/tui-kit: could not plan its release, so nothing is released: npm ERR! code ETIMEDOUT",
 		)
 		expect(result.pack).toEqual([])
 	})

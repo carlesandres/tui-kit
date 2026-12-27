@@ -119,7 +119,9 @@ export const plan = (repo: Repo, sha: string): Plan => {
 			planPackage(repo, sha, pkg, result)
 		} catch (error) {
 			const message = error instanceof Error ? error.message : String(error)
-			result.errors.push(`${pkg.name}: could not ask npm, so rerun this job. ${message}`)
+			result.errors.push(
+				`${pkg.name}: could not plan its release, so nothing is released: ${message}`,
+			)
 		}
 	}
 	return result
