@@ -160,6 +160,8 @@ const render = () => <text>x</text>
 export const Turkish = config.meta({ title: "İstanbul İzmir", render }).story({ name: "Plain" })
 export const Signs = config.meta({ title: "!!!", render }).story({ name: "?" })
 export const Fine = config.meta({ title: "Ankara", render }).story({ name: "Plain" })
+export const Bangs = config.meta({ title: "!!", render }).story({ name: "Plain" })
+export const Dots = config.meta({ title: "..", render }).story({ name: "Plain" })
 `,
 		})
 		const { code, out, err } = run(root, "capture")
@@ -170,7 +172,15 @@ export const Fine = config.meta({ title: "Ankara", render }).story({ name: "Plai
 		expect(err).toContain(
 			"FAIL src/names.stories.tsx, export Signs:\nError: tuibook: the story's title \"!!!\" has no letter or digit, so it can't name a file. Give the title a letter or a digit. The story's name \"?\" has no letter or digit, so it can't name a file. Give the name a letter or a digit.",
 		)
-		expect(out).toContain("Saved 1 story and 0 docs pages in docs/stories; 2 failed.")
+		// Their ids, "--plain", are the same, but each is told what to change.
+		for (const [exportName, title] of [
+			["Bangs", "!!"],
+			["Dots", ".."],
+		])
+			expect(err).toContain(
+				`FAIL src/names.stories.tsx, export ${exportName}:\nError: tuibook: the story's title "${title}" has no letter or digit`,
+			)
+		expect(out).toContain("Saved 1 story and 0 docs pages in docs/stories; 4 failed.")
 	})
 
 	test("--theme draws every story in another theme of the config", () => {

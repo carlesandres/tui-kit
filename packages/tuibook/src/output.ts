@@ -127,7 +127,7 @@ export const recordText = (files: Iterable<string>) =>
 export interface OutputPlan {
 	/** Each file to write and its text, the record last. */
 	readonly writes: ReadonlyMap<string, string>
-	/** The files the new record lists. */
+	/** The files the new record lists. A run that fails to delete a file adds it before saving the record. */
 	readonly recorded: readonly string[]
 	/** The recorded files that this run doesn't write: those of stories that are gone. */
 	readonly deletes: readonly string[]

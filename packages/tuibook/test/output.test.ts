@@ -188,7 +188,7 @@ describe("deleting the files of removed stories", () => {
 		expect(list(output(root))).not.toContain("hints.md")
 	})
 
-	test("a file that can't be deleted stays recorded, so that the next run tries again", async () => {
+	test("a file that can't be deleted stays recorded, so that a later run tries again", async () => {
 		const root = captured()
 		rmSync(join(root, "src/hints.stories.tsx"))
 		const stuck = join(output(root), "hints--short.svg")
@@ -206,7 +206,7 @@ describe("deleting the files of removed stories", () => {
 			spy.mockRestore()
 		}
 		expect(errors.join("\n")).toContain(
-			"FAIL couldn't delete docs/stories/hints--short.svg; stories.json still lists it, so the next run tries again:\nError: not allowed",
+			"FAIL couldn't delete docs/stories/hints--short.svg; stories.json still lists it, so a later run tries again:\nError: not allowed",
 		)
 		const files = JSON.parse(read(root, "docs/stories/stories.json")).files
 		expect(files).toContain("hints--short.svg")

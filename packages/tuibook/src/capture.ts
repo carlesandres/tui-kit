@@ -269,12 +269,14 @@ export const capture = async ({
 						outside,
 					)
 					const { id, title } = captured.context
+					// Before the id is compared with others, so that a story whose id can't name a file is
+					// told what to change, even when another such story has the same id.
+					const problem = fileNameProblem(captured.context)
+					if (problem !== undefined) throw new Error(`tuibook: ${problem}`)
 					const before = seen.get(sameFileKey(id))
 					if (before !== undefined)
 						throw new CaptureError(`two stories have the id "${id}": ${before} and ${where}`)
 					seen.set(sameFileKey(id), where)
-					const problem = fileNameProblem(captured.context)
-					if (problem !== undefined) throw new Error(`tuibook: ${problem}`)
 					const page = docsPageName(id)
 					const other = docsPageTitles.get(sameFileKey(page))
 					if (other !== undefined && other.title !== title)
@@ -359,7 +361,7 @@ export const capture = async ({
 				failed++
 				undeleted.push(name)
 				logError(
-					`FAIL couldn't delete ${shown(path)}; ${recordName} still lists it, so the next run tries again:\n${describeError(error)}`,
+					`FAIL couldn't delete ${shown(path)}; ${recordName} still lists it, so a later run tries again:\n${describeError(error)}`,
 				)
 			}
 		}
