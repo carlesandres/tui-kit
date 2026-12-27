@@ -111,6 +111,9 @@ export interface Config {
 
 const defaultSize: Size = { width: 80, height: 24 }
 
+/** The stories made so far, which gives each story its `order`. */
+let made = 0
+
 /** Catches an error thrown while drawing, which OpenTUI's own catcher would show as red text. */
 class Catcher extends Component<
 	{ readonly onError: (error: unknown) => void; readonly children: ReactNode },
@@ -225,6 +228,7 @@ export const defineConfig = (config: ConfigOptions): Config => {
 				}
 				return {
 					args,
+					order: made++,
 					description: options?.description ?? meta.description,
 					size: options?.size ?? meta.size ?? config.size ?? defaultSize,
 					mount,

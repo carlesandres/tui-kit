@@ -7,7 +7,7 @@ The library of [OpenTUI](https://github.com/anomalyco/opentui) components that C
 1. Shortcut hints.
 2. A one-line text input.
 
-[`tuibook`](packages/tuibook) is the repo's second package: a Storybook for terminal components built with OpenTUI and its React renderer. It has the story format, a helper that draws a story in a test, and a command that saves a picture of each story and a docs page for each component, and checks that they are up to date. It is not released yet.
+[`tuibook`](packages/tuibook) is the repo's second package: a Storybook for terminal components built with OpenTUI and its React renderer. It has the story format, a helper that draws a story in a test, and a command that saves a picture of each story and a docs page for each component, and checks that they are up to date. Projects install it from npm as [`tuibook`](packages/tuibook/README.md).
 
 ## Principles
 
