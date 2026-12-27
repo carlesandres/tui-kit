@@ -1,0 +1,22 @@
+ Recipes                                                     10 recipes
+────────────────────────────────────────────────────────────────────────
+
+   Lemon and thyme roast chicken
+   Spiced lentil soup with crispy onions
+ ▸ Miso aubergine with rice
+   Saffron risotto for a rainy Sunday
+   Yakisob┌──────────────────────────────────────────────────┐
+   Rhubarb│  Delete recipe? · Miso aubergine with rice       │
+   Charred│  ──────────────────────────────────────────────  │
+   Slow-co│  It goes to the bin, and you can bring it back   │
+   Plum an│  for 30 days.                                    │
+   Green c│  ──────────────────────────────────────────────  │
+          │  y delete   esc keep                             │
+          └──────────────────────────────────────────────────┘
+
+
+
+
+
+────────────────────────────────────────────────────────────────────────
+ n new   r rename   d delete   q quit

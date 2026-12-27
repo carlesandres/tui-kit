@@ -1,0 +1,22 @@
+ Recipes                                                     10 recipes
+────────────────────────────────────────────────────────────────────────
+
+   Lemon and thyme roast chicken
+   Spiced lentil soup with crispy onions
+ ▸ Miso aubergine with rice
+   Saffron risotto for a rainy Sunday
+   Yakisoba, the quick weeknight version
+   Rhubarb┌──────────────────────────────────────────────────┐
+   Charred│  Leave without saving?                           │
+   Slow-co│  ──────────────────────────────────────────────  │
+   Plum an│  Your changes to this recipe are not saved yet.  │
+   Green c│  ──────────────────────────────────────────────  │
+          │                   s save   d discard   esc stay  │
+          └──────────────────────────────────────────────────┘
+
+
+
+
+
+────────────────────────────────────────────────────────────────────────
+ n new   r rename   d delete   q quit

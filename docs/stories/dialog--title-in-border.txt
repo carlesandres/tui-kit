@@ -1,0 +1,22 @@
+ Recipes                                                     10 recipes
+────────────────────────────────────────────────────────────────────────
+
+   Lemon and thyme roast chicken
+   Spiced lentil soup with crispy onions
+ ▸ Miso aubergine with rice
+   Saffron┌─ Commands ───────────────────────────────────────┐
+   Yakisob│    New recipe                                n   │
+   Rhubarb│  ▸ Rename recipe                             r   │
+   Charred│    Delete recipe                             d   │
+   Slow-co│    Search recipes                            /   │
+   Plum an│    Switch theme                              t   │
+   Green c│    Quit                                      q   │
+          │  ──────────────────────────────────────────────  │
+          │  ↑↓ move   enter run   esc close                 │
+          └──────────────────────────────────────────────────┘
+
+
+
+
+────────────────────────────────────────────────────────────────────────
+ n new   r rename   d delete   q quit

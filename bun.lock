@@ -14,7 +14,7 @@
     },
     "packages/tui-kit": {
       "name": "@carlesandres/tui-kit",
-      "version": "0.2.0",
+      "version": "0.2.1",
       "dependencies": {
         "@opencode/theme": "2.5.1",
       },
@@ -25,6 +25,7 @@
         "oxfmt": "0.83.0",
         "oxlint": "1.98.0",
         "react": "19.3.1",
+        "tuibook": "workspace:*",
       },
       "peerDependencies": {
         "@opentui/core": "^0.9.17",
@@ -35,6 +36,9 @@
     "packages/tuibook": {
       "name": "tuibook",
       "version": "0.0.0",
+      "bin": {
+        "tuibook": "src/cli.ts",
+      },
       "devDependencies": {
         "@opentui/core": "0.9.17",
         "@opentui/react": "0.9.17",

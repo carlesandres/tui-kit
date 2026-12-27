@@ -42,6 +42,12 @@ The theme code is the first glue code in the kit: both apps load and switch open
 
 **Why:** an app and the kit must share one OpenTUI, so the app chooses it, and the kit's tests run on one exact version. Both apps draw with React, so the dialog is a React component, and it must use the app's own React and renderer: a second copy of either would not see the app's components or keys. A 0.x release can break things, so the range stops before 0.10. `@opencode/theme` is the other way round: `resolve.js` gives what one release of it gives, so the kit, not each app, chooses that release, and an app can't pick one that disagrees with it. The kit loads it only for its types, so it costs an app nothing at run time. This replaces the rule that each app pins `@opencode/theme` itself. Without the override, an app would install a second OpenTUI, for `@opencode/theme`'s types only.
 
+## A component joins with its stories
+
+**Choice:** a component's first pull request adds its stories, one for each situation it handles, and their pictures, which the README shows. The kit's tests fail while a picture is out of date, or when two stories give the same picture.
+
+**Why:** a reviewer, and an app's author choosing a component, see what it looks like without running anything, and a change to its look shows in the pull request as a changed picture. A story that gives the same picture as another shows nothing new, so its situation is already covered.
+
 ## Default behaviours with overrides
 
 **Choice:** components ship with sensible default behaviours (a dialog closes on Esc) that the app can switch off or decide per key press. Looks are never overridden.

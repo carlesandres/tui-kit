@@ -4,5 +4,5 @@
 		// Stricter than tsconfig.base.json: an unused parameter fails too.
 		"noUnusedParameters": true
 	},
-	"include": ["src/**/*.ts", "src/**/*.tsx", "test/**/*.ts", "test/**/*.tsx", "dev/**/*.ts", "dev/**/*.tsx"]
+	"include": ["src/**/*.ts", "src/**/*.tsx", "test/**/*.ts", "test/**/*.tsx", "dev/**/*.ts", "dev/**/*.tsx", "stories/**/*.tsx", "stories.config.tsx"]
 }

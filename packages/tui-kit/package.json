@@ -27,12 +27,13 @@
 		"provenance": true
 	},
 	"scripts": {
-		"format": "oxfmt src/ dev/ test/",
-		"format:check": "oxfmt --check src/ dev/ test/",
-		"lint": "oxlint -c ../../.oxlintrc.json --deny-warnings src/ dev/ test/",
+		"format": "oxfmt src/ dev/ test/ stories/ stories.config.tsx",
+		"format:check": "oxfmt --check src/ dev/ test/ stories/ stories.config.tsx",
+		"lint": "oxlint -c ../../.oxlintrc.json --deny-warnings src/ dev/ test/ stories/ stories.config.tsx",
 		"pack:check": "bun run dev/check-pack.ts",
 		"prepack": "bun run types",
-		"test": "bun test",
+		"stories": "tuibook capture",
+		"test": "bun test && tuibook capture --check",
 		"themes": "bun run dev/convert-themes.ts",
 		"typecheck": "tsc -p tsconfig.json",
 		"types": "bun run dev/build-types.ts"
@@ -51,6 +52,7 @@
 		"@types/react": "19.3.4",
 		"oxfmt": "0.83.0",
 		"oxlint": "1.98.0",
-		"react": "19.3.1"
+		"react": "19.3.1",
+		"tuibook": "workspace:*"
 	}
 }
