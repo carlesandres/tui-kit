@@ -15,7 +15,7 @@
 	"exports": {
 		"./react": {
 			"types": "./dist/types/react.d.ts",
-			"default": "./src/react.ts"
+			"default": "./src/react.tsx"
 		},
 		"./testing": {
 			"types": "./dist/types/testing.d.ts",
