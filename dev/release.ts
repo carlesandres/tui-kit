@@ -7,8 +7,8 @@
  *   bun dev/release.ts pack <dir>           # pack those into <dir> and record each tarball's SHA-256
  *   bun dev/release.ts check <dir>          # check each tarball in <dir> from a throwaway project
  *
- * `plan` reads GITHUB_SHA, and `pack` and `check` read PACK, the list `plan` wrote. Each writes its
- * lists to GITHUB_OUTPUT as one line of JSON.
+ * `plan` reads GITHUB_SHA, and `pack` and `check` read PACK, the list `plan` wrote. `plan` and `pack`
+ * write their lists to GITHUB_OUTPUT as one line of JSON.
  */
 import { appendFileSync, existsSync, readdirSync, readFileSync } from "node:fs"
 import { join, resolve } from "node:path"
@@ -116,7 +116,16 @@ export const plan = (repo: Repo, sha: string): Plan => {
 	const known = new Set<string>(releasable.map((pkg) => pkg.dir))
 	for (const dir of repo.packageDirs()) {
 		if (known.has(dir)) continue
-		if ((repo.manifest(dir) as Manifest).private !== true)
+		let manifest: Manifest
+		try {
+			manifest = repo.manifest(dir) as Manifest
+		} catch (error) {
+			result.errors.push(
+				`${dir}/package.json can't be read: ${error instanceof Error ? error.message : String(error)}`,
+			)
+			continue
+		}
+		if (manifest.private !== true)
 			result.errors.push(
 				`${dir} is not private, but release.yml can't publish it: add it to dev/release.ts.`,
 			)

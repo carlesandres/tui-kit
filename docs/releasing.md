@@ -61,7 +61,7 @@ Rerunning is always safe. A rerun publishes only versions npm doesn't have yet, 
 - Pin every action to a commit SHA, use no caches, and keep `persist-credentials: false` on every checkout.
 - A commit status named "Checks" satisfies the ruleset on `main`. Only `ci.yml`'s **Report Checks to the version pull request** job has `statuses: write`; it runs only when `ci.yml` was started on `changeset-release/main`, checks out no code, and posts the result of the "Checks" job that ran before it.
 - Trusted Publishing on npm names the file `release.yml` and the environment `npm`, for each package. Renaming either breaks publishing until both entries on npm are changed too.
-- A new package joins the release in `dev/release.ts`'s list, with its tag prefix; until then `test/release.test.ts` fails if the package is not private.
+- A new package joins the release in `dev/release.ts`'s list, with its tag prefix, and in the two `case` lists of package names in `release.yml` (publish and tag jobs); a scoped name also needs its own tag and folder rule in the tag step, as the kit has. Until then `test/release.test.ts` fails if the package is not private. Its owner on npm must be `carlesandres` alone.
 
 ## Set up once
 
@@ -84,10 +84,10 @@ npm decides the order:
 
 For tuibook, in this order:
 
-1. **The pull request that releases it (TUI-38)**, by an agent: check that `npm view tuibook` still answers E404, so the name is free; if someone has taken it, the release stops on every push until tuibook is renamed. In `packages/tuibook/package.json`, remove `"private": true` and add `"publishConfig": { "access": "public", "provenance": true }`, as tui-kit has; `test/release.test.ts` fails on a public package without it. Add its first changeset, `"tuibook": minor`, which takes it from 0.0.0 to 0.1.0, and update its README and `GLOSSARY.md`, which say it is not released. All in the same pull request: merging it publishes nothing, because tuibook is still at 0.0.0.
+1. **The pull request that releases it (TUI-38)**, by an agent: check that `npm view tuibook` still answers E404, so the name is free; if someone takes it later, every push to `main` from the merge that sets tuibook's first version on fails the release, until tuibook is renamed. In `packages/tuibook/package.json`, remove `"private": true` and add `"publishConfig": { "access": "public", "provenance": true }`, as tui-kit has; `test/release.test.ts` fails on a public package without it. Add its first changeset, `"tuibook": minor`, which takes it from 0.0.0 to 0.1.0, and update its README and `GLOSSARY.md`, which say it is not released. All in the same pull request: merging it publishes nothing, because tuibook is still at 0.0.0.
 2. **Carles: the tag rule.** If not done yet, add `tuibook@*` to the tag ruleset (step 4 of "Set up once").
-3. **Carles: merge the version pull request** that sets tuibook 0.1.0. Its release run's Test and pack job prints each tarball's SHA-256 in its "Pack" step, any other package whose version it set is published, and tuibook is left unpublished: "Tag tuibook@0.1.0" fails with "is its first version". Leave the run as it is, and do steps 4 and 5 within 30 days: GitHub reruns a run only up to 30 days after it started, and a tag must never be made by hand.
-4. **Carles: publish 0.1.0 by hand**, on your computer, with an npm account that has 2FA:
+3. **Carles: merge the version pull request** that sets tuibook 0.1.0. Its release run's Test and pack job prints each tarball's SHA-256 in its "Pack" step, any other package whose version it set is published, and tuibook is left unpublished: "Tag tuibook@0.1.0" fails with "is its first version". Leave the run as it is, and do steps 4 and 5 within 30 days: GitHub reruns a run only up to 30 days after it started, and a tag must never be made by hand. If that passes, publish anyway, and let 0.1.0 stay untagged: the next tuibook version gets its tag as usual.
+4. **Carles: publish 0.1.0 by hand**, on your computer, with an npm account that has 2FA and npm 11.5.1 or later (`npm --version`), as the release uses:
 
    ```sh
    gh run download <run-id> --repo carlesandres/tui-kit --name tarballs --dir tuibook-0.1.0
