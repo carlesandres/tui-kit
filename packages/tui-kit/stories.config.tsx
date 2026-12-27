@@ -15,8 +15,9 @@ const themes: Record<string, { readonly id: string; readonly tone: Tone }> = {
 export default defineConfig({
 	stories: "stories/*.stories.tsx",
 	themes: Object.keys(themes),
-	setup: ({ theme = "nord-dark" }) => {
-		const { id, tone } = themes[theme]!
+	// tuibook always passes one of the themes listed, the first when the story names none.
+	setup: ({ theme }) => {
+		const { id, tone } = themes[theme!]!
 		setActiveTheme(getThemeDefinition(id)!, tone)
 	},
 	size: { width: 72, height: 22 },

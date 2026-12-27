@@ -61,7 +61,7 @@ Render `Dialog` as a child of the box that fills the terminal, while it is open.
 
 ![A command palette: a dialog with its title in the top border and a list of commands, one of them selected](https://raw.githubusercontent.com/carlesandres/tui-kit/main/docs/stories/dialog--title-in-border.svg)
 
-![A dialog with a text field, into which a new recipe's name has been typed](https://raw.githubusercontent.com/carlesandres/tui-kit/main/docs/stories/dialog--name-being-typed.svg)
+![A dialog with a text field, in which a new recipe's name is being typed](https://raw.githubusercontent.com/carlesandres/tui-kit/main/docs/stories/dialog--name-being-typed.svg)
 
 These pictures come from the dialog's stories, drawn with the nord theme. [Its docs page](https://github.com/carlesandres/tui-kit/blob/main/docs/stories/dialog.md) has all of them: long content, a narrow terminal, the hints on the right and a light theme.
 

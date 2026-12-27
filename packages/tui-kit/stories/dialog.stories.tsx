@@ -4,7 +4,7 @@
  */
 import type { ReactNode } from "react"
 import type { Decorator } from "tuibook/react"
-import { colors, Dialog, dialogColors, truncateText } from "../src/index.ts"
+import { colors, Dialog, dialogColors } from "../src/index.ts"
 import config from "../stories.config.tsx"
 
 const recipes = [
@@ -138,12 +138,10 @@ const Row = ({
 	selected = false,
 	label,
 	shortcut,
-	width,
 }: {
 	readonly selected?: boolean
 	readonly label: string
 	readonly shortcut?: string
-	readonly width: number
 }) => {
 	const theme = dialogColors()
 	const state = selected ? "focused" : "base"
@@ -154,7 +152,7 @@ const Row = ({
 			backgroundColor={selected ? theme.background.action.primary.focused : theme.background.base}
 		>
 			<text fg={theme.text.action.primary[state]} wrapMode="none">
-				{truncateText(`${selected ? "▸ " : "  "}${label}`, width)}
+				{`${selected ? "▸ " : "  "}${label}`}
 			</text>
 			{shortcut && (
 				<text fg={selected ? theme.text.action.primary.focused : theme.text.muted} wrapMode="none">
@@ -165,13 +163,11 @@ const Row = ({
 	)
 }
 
-/** The frame's width at the config's 72-cell window; its content is 6 cells narrower. */
-const width = 52
-
 const meta = config.meta({
 	component: Dialog,
 	decorators: [withPage],
-	args: { width, onClose: () => {} },
+	// The frame's width in the config's 72-cell window.
+	args: { width: 52, onClose: () => {} },
 })
 
 export const TitleInside = meta.story({
@@ -217,7 +213,7 @@ export const TitleInBorder = meta.story({
 			/>
 		),
 		children: commands.map(([label, shortcut], at) => (
-			<Row key={label} label={label} shortcut={shortcut} selected={at === 1} width={width - 8} />
+			<Row key={label} label={label} shortcut={shortcut} selected={at === 1} />
 		)),
 	},
 })
@@ -228,6 +224,7 @@ export const HintsOnTheRight = meta.story({
 	theme: "github-light",
 	args: {
 		title: "Leave without saving?",
+		detail: recipe,
 		hintsAlignment: "right",
 		hints: (
 			<Hints
@@ -258,7 +255,7 @@ export const ContentTooLong = meta.story({
 			/>
 		),
 		children: ingredients.map((ingredient, at) => (
-			<Row key={ingredient} label={ingredient} selected={at === 3} width={width - 6} />
+			<Row key={ingredient} label={ingredient} selected={at === 3} />
 		)),
 	},
 })
@@ -266,7 +263,7 @@ export const ContentTooLong = meta.story({
 export const NarrowWindow = meta.story({
 	description:
 		"In a narrow window the app gives the dialog less width, and the dialog shortens the detail after its title to fit, ending it with an ellipsis.",
-	size: { width: 44, height: 16 },
+	size: { width: 44, height: 22 },
 	args: {
 		title: "Rename recipe",
 		detail: recipe,
@@ -285,7 +282,7 @@ export const NarrowWindow = meta.story({
 
 export const NameBeingTyped = meta.story({
 	description:
-		"While a dialog is open, the keys go to the field inside it and never to the page behind. This story types a name into an empty field.",
+		"While a dialog is open, the keys go to the field focused inside it. This story types the start of a name into an empty field.",
 	args: {
 		title: "New recipe",
 		hints: (
@@ -299,6 +296,6 @@ export const NameBeingTyped = meta.story({
 		children: <NameField label="Name" />,
 	},
 	play: async ({ type }) => {
-		await type("Mushroom and leek pie")
+		await type("Mushroom and le")
 	},
 })

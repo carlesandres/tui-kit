@@ -1,57 +1,72 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="440" height="320" viewBox="0 0 440 320" role="img">
+<svg xmlns="http://www.w3.org/2000/svg" width="440" height="440" viewBox="0 0 440 440" role="img">
 <title>Dialog: Narrow Window</title>
-<rect x="0" y="0" width="440" height="320" fill="#000000"/>
+<rect x="0" y="0" width="440" height="440" fill="#000000"/>
 <g shape-rendering="crispEdges">
-<rect x="0" y="0" width="440" height="60" fill="#2e3440"/>
-<rect x="0" y="60" width="20" height="40" fill="#2e3440"/>
-<rect x="20" y="60" width="400" height="200" fill="#333a47"/>
-<rect x="420" y="60" width="20" height="200" fill="#2e3440"/>
-<rect x="0" y="100" width="20" height="20" fill="#373e48"/>
-<rect x="0" y="120" width="20" height="140" fill="#2e3440"/>
-<rect x="0" y="260" width="440" height="60" fill="#2e3440"/>
+<rect x="0" y="0" width="440" height="100" fill="#2e3440"/>
+<rect x="0" y="100" width="270" height="20" fill="#373e48"/>
+<rect x="270" y="100" width="170" height="20" fill="#2e3440"/>
+<rect x="0" y="120" width="20" height="200" fill="#2e3440"/>
+<rect x="20" y="120" width="400" height="200" fill="#333a47"/>
+<rect x="420" y="120" width="20" height="200" fill="#2e3440"/>
+<rect x="0" y="320" width="440" height="120" fill="#2e3440"/>
 </g>
 <g shape-rendering="crispEdges">
 <rect x="0" y="30" width="440" height="1" fill="#373e4c"/>
-<rect x="25" y="70" width="391" height="1" fill="#434c5e"/>
-<rect x="25" y="70" width="1" height="181" fill="#434c5e"/>
-<rect x="415" y="70" width="1" height="181" fill="#434c5e"/>
-<rect x="50" y="110" width="340" height="1" fill="#434c5e"/>
-<rect x="55" y="150" width="331" height="1" fill="#434c5e"/>
-<rect x="55" y="150" width="1" height="41" fill="#434c5e"/>
-<rect x="385" y="150" width="1" height="41" fill="#434c5e"/>
-<rect x="55" y="190" width="331" height="1" fill="#434c5e"/>
-<rect x="50" y="210" width="340" height="1" fill="#434c5e"/>
-<rect x="25" y="250" width="391" height="1" fill="#434c5e"/>
-<rect x="0" y="290" width="440" height="1" fill="#373e4c"/>
+<rect x="25" y="130" width="391" height="1" fill="#434c5e"/>
+<rect x="25" y="130" width="1" height="181" fill="#434c5e"/>
+<rect x="415" y="130" width="1" height="181" fill="#434c5e"/>
+<rect x="50" y="170" width="340" height="1" fill="#434c5e"/>
+<rect x="55" y="210" width="331" height="1" fill="#434c5e"/>
+<rect x="55" y="210" width="1" height="41" fill="#434c5e"/>
+<rect x="385" y="210" width="1" height="41" fill="#434c5e"/>
+<rect x="55" y="250" width="331" height="1" fill="#434c5e"/>
+<rect x="50" y="270" width="340" height="1" fill="#434c5e"/>
+<rect x="25" y="310" width="391" height="1" fill="#434c5e"/>
+<rect x="0" y="410" width="440" height="1" fill="#373e4c"/>
 </g>
 <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="16">
 <text x="10" y="15" textLength="70" lengthAdjust="spacingAndGlyphs" direction="ltr" unicode-bidi="bidi-override" fill="#7c818a">Recipes</text>
 <text x="330" y="15" textLength="20" lengthAdjust="spacingAndGlyphs" direction="ltr" unicode-bidi="bidi-override" fill="#646a74">10</text>
 <text x="360" y="15" textLength="70" lengthAdjust="spacingAndGlyphs" direction="ltr" unicode-bidi="bidi-override" fill="#646a74">recipes</text>
-<text x="50" y="95" textLength="60" lengthAdjust="spacingAndGlyphs" direction="ltr" unicode-bidi="bidi-override" fill="#eceff4" font-weight="bold">Rename</text>
-<text x="120" y="95" textLength="60" lengthAdjust="spacingAndGlyphs" direction="ltr" unicode-bidi="bidi-override" fill="#eceff4" font-weight="bold">recipe</text>
-<text x="190" y="95" textLength="10" lengthAdjust="spacingAndGlyphs" direction="ltr" unicode-bidi="bidi-override" fill="#b2b6be">·</text>
-<text x="210" y="95" textLength="40" lengthAdjust="spacingAndGlyphs" direction="ltr" unicode-bidi="bidi-override" fill="#eceff4">Miso</text>
-<text x="260" y="95" textLength="90" lengthAdjust="spacingAndGlyphs" direction="ltr" unicode-bidi="bidi-override" fill="#eceff4">aubergine</text>
-<text x="360" y="95" textLength="30" lengthAdjust="spacingAndGlyphs" direction="ltr" unicode-bidi="bidi-override" fill="#eceff4">wi…</text>
+<text x="30" y="75" textLength="50" lengthAdjust="spacingAndGlyphs" direction="ltr" unicode-bidi="bidi-override" fill="#7c818a">Lemon</text>
+<text x="90" y="75" textLength="30" lengthAdjust="spacingAndGlyphs" direction="ltr" unicode-bidi="bidi-override" fill="#7c818a">and</text>
+<text x="130" y="75" textLength="50" lengthAdjust="spacingAndGlyphs" direction="ltr" unicode-bidi="bidi-override" fill="#7c818a">thyme</text>
+<text x="190" y="75" textLength="50" lengthAdjust="spacingAndGlyphs" direction="ltr" unicode-bidi="bidi-override" fill="#7c818a">roast</text>
+<text x="250" y="75" textLength="70" lengthAdjust="spacingAndGlyphs" direction="ltr" unicode-bidi="bidi-override" fill="#7c818a">chicken</text>
+<text x="30" y="95" textLength="60" lengthAdjust="spacingAndGlyphs" direction="ltr" unicode-bidi="bidi-override" fill="#7c818a">Spiced</text>
+<text x="100" y="95" textLength="60" lengthAdjust="spacingAndGlyphs" direction="ltr" unicode-bidi="bidi-override" fill="#7c818a">lentil</text>
+<text x="170" y="95" textLength="40" lengthAdjust="spacingAndGlyphs" direction="ltr" unicode-bidi="bidi-override" fill="#7c818a">soup</text>
+<text x="220" y="95" textLength="40" lengthAdjust="spacingAndGlyphs" direction="ltr" unicode-bidi="bidi-override" fill="#7c818a">with</text>
+<text x="270" y="95" textLength="60" lengthAdjust="spacingAndGlyphs" direction="ltr" unicode-bidi="bidi-override" fill="#7c818a">crispy</text>
+<text x="340" y="95" textLength="60" lengthAdjust="spacingAndGlyphs" direction="ltr" unicode-bidi="bidi-override" fill="#7c818a">onions</text>
 <text x="10" y="115" textLength="10" lengthAdjust="spacingAndGlyphs" direction="ltr" unicode-bidi="bidi-override" fill="#7c818a">▸</text>
-<text x="50" y="135" textLength="30" lengthAdjust="spacingAndGlyphs" direction="ltr" unicode-bidi="bidi-override" fill="#b2b6be">New</text>
-<text x="90" y="135" textLength="40" lengthAdjust="spacingAndGlyphs" direction="ltr" unicode-bidi="bidi-override" fill="#b2b6be">name</text>
-<text x="70" y="175" textLength="40" lengthAdjust="spacingAndGlyphs" direction="ltr" unicode-bidi="bidi-override" fill="#88c0d0">Miso</text>
-<text x="120" y="175" textLength="90" lengthAdjust="spacingAndGlyphs" direction="ltr" unicode-bidi="bidi-override" fill="#88c0d0">aubergine</text>
-<text x="220" y="175" textLength="40" lengthAdjust="spacingAndGlyphs" direction="ltr" unicode-bidi="bidi-override" fill="#88c0d0">with</text>
-<text x="270" y="175" textLength="40" lengthAdjust="spacingAndGlyphs" direction="ltr" unicode-bidi="bidi-override" fill="#88c0d0">rice</text>
-<text x="50" y="235" textLength="50" lengthAdjust="spacingAndGlyphs" direction="ltr" unicode-bidi="bidi-override" fill="#eceff4">enter</text>
-<text x="110" y="235" textLength="60" lengthAdjust="spacingAndGlyphs" direction="ltr" unicode-bidi="bidi-override" fill="#b2b6be">rename</text>
-<text x="200" y="235" textLength="30" lengthAdjust="spacingAndGlyphs" direction="ltr" unicode-bidi="bidi-override" fill="#eceff4">esc</text>
-<text x="240" y="235" textLength="60" lengthAdjust="spacingAndGlyphs" direction="ltr" unicode-bidi="bidi-override" fill="#b2b6be">cancel</text>
-<text x="10" y="315" textLength="10" lengthAdjust="spacingAndGlyphs" direction="ltr" unicode-bidi="bidi-override" fill="#646a74">n</text>
-<text x="30" y="315" textLength="30" lengthAdjust="spacingAndGlyphs" direction="ltr" unicode-bidi="bidi-override" fill="#646a74">new</text>
-<text x="90" y="315" textLength="10" lengthAdjust="spacingAndGlyphs" direction="ltr" unicode-bidi="bidi-override" fill="#646a74">r</text>
-<text x="110" y="315" textLength="60" lengthAdjust="spacingAndGlyphs" direction="ltr" unicode-bidi="bidi-override" fill="#646a74">rename</text>
-<text x="200" y="315" textLength="10" lengthAdjust="spacingAndGlyphs" direction="ltr" unicode-bidi="bidi-override" fill="#646a74">d</text>
-<text x="220" y="315" textLength="60" lengthAdjust="spacingAndGlyphs" direction="ltr" unicode-bidi="bidi-override" fill="#646a74">delete</text>
-<text x="310" y="315" textLength="10" lengthAdjust="spacingAndGlyphs" direction="ltr" unicode-bidi="bidi-override" fill="#646a74">q</text>
-<text x="330" y="315" textLength="40" lengthAdjust="spacingAndGlyphs" direction="ltr" unicode-bidi="bidi-override" fill="#646a74">quit</text>
+<text x="30" y="115" textLength="40" lengthAdjust="spacingAndGlyphs" direction="ltr" unicode-bidi="bidi-override" fill="#7c818a">Miso</text>
+<text x="80" y="115" textLength="90" lengthAdjust="spacingAndGlyphs" direction="ltr" unicode-bidi="bidi-override" fill="#7c818a">aubergine</text>
+<text x="180" y="115" textLength="40" lengthAdjust="spacingAndGlyphs" direction="ltr" unicode-bidi="bidi-override" fill="#7c818a">with</text>
+<text x="230" y="115" textLength="40" lengthAdjust="spacingAndGlyphs" direction="ltr" unicode-bidi="bidi-override" fill="#7c818a">rice</text>
+<text x="50" y="155" textLength="60" lengthAdjust="spacingAndGlyphs" direction="ltr" unicode-bidi="bidi-override" fill="#eceff4" font-weight="bold">Rename</text>
+<text x="120" y="155" textLength="60" lengthAdjust="spacingAndGlyphs" direction="ltr" unicode-bidi="bidi-override" fill="#eceff4" font-weight="bold">recipe</text>
+<text x="190" y="155" textLength="10" lengthAdjust="spacingAndGlyphs" direction="ltr" unicode-bidi="bidi-override" fill="#b2b6be">·</text>
+<text x="210" y="155" textLength="40" lengthAdjust="spacingAndGlyphs" direction="ltr" unicode-bidi="bidi-override" fill="#eceff4">Miso</text>
+<text x="260" y="155" textLength="90" lengthAdjust="spacingAndGlyphs" direction="ltr" unicode-bidi="bidi-override" fill="#eceff4">aubergine</text>
+<text x="360" y="155" textLength="30" lengthAdjust="spacingAndGlyphs" direction="ltr" unicode-bidi="bidi-override" fill="#eceff4">wi…</text>
+<text x="50" y="195" textLength="30" lengthAdjust="spacingAndGlyphs" direction="ltr" unicode-bidi="bidi-override" fill="#b2b6be">New</text>
+<text x="90" y="195" textLength="40" lengthAdjust="spacingAndGlyphs" direction="ltr" unicode-bidi="bidi-override" fill="#b2b6be">name</text>
+<text x="70" y="235" textLength="40" lengthAdjust="spacingAndGlyphs" direction="ltr" unicode-bidi="bidi-override" fill="#88c0d0">Miso</text>
+<text x="120" y="235" textLength="90" lengthAdjust="spacingAndGlyphs" direction="ltr" unicode-bidi="bidi-override" fill="#88c0d0">aubergine</text>
+<text x="220" y="235" textLength="40" lengthAdjust="spacingAndGlyphs" direction="ltr" unicode-bidi="bidi-override" fill="#88c0d0">with</text>
+<text x="270" y="235" textLength="40" lengthAdjust="spacingAndGlyphs" direction="ltr" unicode-bidi="bidi-override" fill="#88c0d0">rice</text>
+<text x="50" y="295" textLength="50" lengthAdjust="spacingAndGlyphs" direction="ltr" unicode-bidi="bidi-override" fill="#eceff4">enter</text>
+<text x="110" y="295" textLength="60" lengthAdjust="spacingAndGlyphs" direction="ltr" unicode-bidi="bidi-override" fill="#b2b6be">rename</text>
+<text x="200" y="295" textLength="30" lengthAdjust="spacingAndGlyphs" direction="ltr" unicode-bidi="bidi-override" fill="#eceff4">esc</text>
+<text x="240" y="295" textLength="60" lengthAdjust="spacingAndGlyphs" direction="ltr" unicode-bidi="bidi-override" fill="#b2b6be">cancel</text>
+<text x="10" y="435" textLength="10" lengthAdjust="spacingAndGlyphs" direction="ltr" unicode-bidi="bidi-override" fill="#646a74">n</text>
+<text x="30" y="435" textLength="30" lengthAdjust="spacingAndGlyphs" direction="ltr" unicode-bidi="bidi-override" fill="#646a74">new</text>
+<text x="90" y="435" textLength="10" lengthAdjust="spacingAndGlyphs" direction="ltr" unicode-bidi="bidi-override" fill="#646a74">r</text>
+<text x="110" y="435" textLength="60" lengthAdjust="spacingAndGlyphs" direction="ltr" unicode-bidi="bidi-override" fill="#646a74">rename</text>
+<text x="200" y="435" textLength="10" lengthAdjust="spacingAndGlyphs" direction="ltr" unicode-bidi="bidi-override" fill="#646a74">d</text>
+<text x="220" y="435" textLength="60" lengthAdjust="spacingAndGlyphs" direction="ltr" unicode-bidi="bidi-override" fill="#646a74">delete</text>
+<text x="310" y="435" textLength="10" lengthAdjust="spacingAndGlyphs" direction="ltr" unicode-bidi="bidi-override" fill="#646a74">q</text>
+<text x="330" y="435" textLength="40" lengthAdjust="spacingAndGlyphs" direction="ltr" unicode-bidi="bidi-override" fill="#646a74">quit</text>
 </g>
 </svg>

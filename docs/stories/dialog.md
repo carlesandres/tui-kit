@@ -14,7 +14,7 @@ The key hints can sit at the right of their row instead<span></span>\. This stor
 
 ## Name Being Typed
 
-While a dialog is open\, the keys go to the field inside it and never to the page behind<span></span>\. This story types a name into an empty field<span></span>\.
+While a dialog is open\, the keys go to the field focused inside it<span></span>\. This story types the start of a name into an empty field<span></span>\.
 
 ![Dialog\: Name Being Typed](dialog--name-being-typed.svg)
 
