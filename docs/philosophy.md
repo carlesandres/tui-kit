@@ -90,9 +90,9 @@ The third is reliable on 0.9.17: it uses only OpenTUI's public interface (`keyIn
 
 ## Public, on npm
 
-**Choice:** the kit is a public package on npm, `@carlesandres/tui-kit`, and apps install it at an exact version. A version is released through Changesets and published from GitHub Actions with npm's Trusted Publishing and provenance (`docs/releasing.md`).
+**Choice:** the kit is a public package on npm, `@carlesandres/tui-kit`, and apps install it at an exact version. A version is released through Changesets and published from GitHub Actions with npm's Trusted Publishing and provenance (`docs/releasing.md`). tuibook is released by the same workflow, with its own version, changelog and `tuibook@<version>` tags, while the kit keeps `v<version>`; each package's first version is published by hand.
 
-**Why:** house is public, so anything it depends on must be installable by anyone. A published version replaces the copy script, the pinned commit and the check in each app, and provenance shows the commit and workflow each version was built from. This replaces keeping the kit private, with copies in each app.
+**Why:** house is public, so anything it depends on must be installable by anyone. A published version replaces the copy script, the pinned commit and the check in each app, and provenance shows the commit and workflow each version was built from. This replaces keeping the kit private, with copies in each app. One workflow for both packages keeps one set of release rules and one npm environment, and a version pull request that changes only one package releases only that one. The kit's tags stay as they were, so apps and links to them don't change. npm accepts a Trusted Publisher only for a package that already exists, which is why a first version needs a person.
 
 ## TypeScript source and type files, Bun only
 

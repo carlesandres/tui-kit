@@ -66,6 +66,6 @@ bun run changeset               # write a release note for the next version
 
 ## Releases
 
-A pull request that changes what apps install adds a changeset, a release note in `.changeset/` (`bun run changeset`, or by hand); other changes need none. `.github/workflows/release.yml` turns pending changesets into a version pull request, and merging it publishes that version to npm, with provenance from the second version on (the first is published by hand). The steps, and what to do when one fails, are in [docs/releasing.md](docs/releasing.md).
+Each package has its own version and changelog. A pull request that changes what apps install adds a changeset, a release note in `.changeset/` that names the packages it changes (`bun run changeset`, or by hand); other changes need none. `.github/workflows/release.yml` turns pending changesets into a version pull request, and merging it publishes each package whose version it changed to npm, with provenance from a package's second version on (the first is published by hand), and tags it: `v0.3.0` for the kit, `tuibook@0.1.0` for tuibook. `dev/release.ts` makes the release's choices for each package. The steps, and what to do when one fails, are in [docs/releasing.md](docs/releasing.md).
 
 New worktrees are set up by `wt switch --create <branch>` through the hooks in `.config/wt.toml`.

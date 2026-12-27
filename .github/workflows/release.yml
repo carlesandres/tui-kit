@@ -3,8 +3,9 @@ name: Release
 # Every push to main does one of two things; docs/releasing.md has the whole process.
 # - With changesets waiting, the version job opens or updates the version pull request, and the
 #   start-ci job starts ci.yml on it.
-# - When the push is the version pull request's merge, so its version is not on npm yet, the other
-#   jobs test that commit, pack it, publish the tarball to npm, and tag it with a GitHub Release.
+# - When the push is the version pull request's merge, the other jobs test that commit, pack each
+#   package whose version it set and npm doesn't have yet (tui-kit, tuibook or both), publish each
+#   tarball to npm, and tag each version with a GitHub Release.
 on:
   push:
     branches: [main]
@@ -83,14 +84,16 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: gh workflow run ci.yml --repo "${GITHUB_REPOSITORY}" --ref changeset-release/main
 
+  # dev/release.ts makes this job's choices, for each package in its list: which versions this
+  # commit releases (a version that is not on npm yet, set by this commit, with its changelog
+  # section), then packing them and checking each tarball.
   pack:
     name: Test and pack
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     outputs:
-      publish: ${{ steps.version.outputs.publish }}
-      sha256: ${{ steps.pack.outputs.sha256 }}
-      version: ${{ steps.version.outputs.version }}
+      publish: ${{ steps.pack.outputs.publish }}
+      release: ${{ steps.plan.outputs.release }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
@@ -102,105 +105,68 @@ jobs:
           node-version: 26
           package-manager-cache: false
 
-      # Publishes only from the commit that set the version, so npm never gets code that came later.
-      # A version that commit's run failed to publish is published by rerunning that run.
-      - name: Find a version to publish
-        id: version
-        run: |
-          set -euo pipefail
-          manifest=packages/tui-kit/package.json
-          version="$(node -p "require('./${manifest}').version")"
-          if [ "${version}" = "0.0.0" ]; then
-            echo "Version 0.0.0 is the placeholder before the first release; nothing to publish."
-            echo "publish=false" >> "${GITHUB_OUTPUT}"
-            exit 0
-          fi
-          if ! [[ "${version}" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
-            echo "Only stable versions are released, not ${version}" >&2
-            exit 1
-          fi
-          # npm fails with E404 for an unknown package, and with E404 or no output for an unknown version.
-          errors="$(mktemp)"
-          if found="$(npm view "@carlesandres/tui-kit@${version}" version 2>"${errors}")"; then
-            if [ "${found}" = "${version}" ]; then
-              echo "${version} is already on npm; nothing to publish."
-              echo "publish=false" >> "${GITHUB_OUTPUT}"
-              exit 0
-            fi
-          elif ! grep -q E404 "${errors}"; then
-            cat "${errors}" >&2
-            echo "Could not ask npm for ${version}; rerun this job." >&2
-            exit 1
-          fi
-          # The commit whose diff changed the version line. Merge commits show no diff here, which is
-          # fine while the ruleset on main allows only squash merges.
-          setter="$(git log -1 --format=%H -G'"version":' -- "${manifest}")"
-          if [ "${setter}" != "${GITHUB_SHA}" ]; then
-            echo "::error title=Not published::${version} was set by ${setter}, not by this commit. Rerun the release run of ${setter}." >&2
-            exit 1
-          fi
-          if ! grep -qx "## ${version}" packages/tui-kit/CHANGELOG.md; then
-            echo "packages/tui-kit/CHANGELOG.md has no ## ${version}: set versions through the version pull request." >&2
-            exit 1
-          fi
-          echo "version=${version}" >> "${GITHUB_OUTPUT}"
-          echo "publish=true" >> "${GITHUB_OUTPUT}"
-
-      - if: steps.version.outputs.publish == 'true'
-        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version-file: .bun-version
           no-cache: true
 
-      - if: steps.version.outputs.publish == 'true'
+      # Writes two lists: the versions to pack, and the versions to tag. Any problem with any package
+      # fails this step, so nothing is released from a commit that looks wrong.
+      # Before any install, so --no-install: Bun would otherwise fetch a bare import by itself.
+      - name: Find the versions to release
+        id: plan
+        run: bun --no-install dev/release.ts plan
+
+      - if: steps.plan.outputs.pack != '[]'
         run: bun install --frozen-lockfile --ignore-scripts
 
-      - if: steps.version.outputs.publish == 'true'
+      - if: steps.plan.outputs.pack != '[]'
         run: bun run typecheck
 
-      - if: steps.version.outputs.publish == 'true'
+      - if: steps.plan.outputs.pack != '[]'
         run: bun run test
 
-      # Writes the type files and packs with --ignore-scripts, as the publish does
-      # (packages/tui-kit/dev/check-pack.ts), then records the tarball's hash before the next step
-      # runs packages that no lockfile pins. The publish job publishes only a tarball with this hash.
+      # Packs each version with its package's pack:check --out, which writes the type files and packs
+      # with --ignore-scripts, as the publish does, and prints each tarball's SHA-256. It records the
+      # hashes before the next step runs packages that no lockfile pins; the publish job publishes
+      # only a tarball with its recorded hash.
       - name: Pack
         id: pack
-        if: steps.version.outputs.publish == 'true'
+        if: steps.plan.outputs.pack != '[]'
         env:
-          VERSION: ${{ steps.version.outputs.version }}
-        run: |
-          set -euo pipefail
-          bun run --cwd packages/tui-kit pack:check --out "${RUNNER_TEMP}/tarball"
-          sum="$(sha256sum "${RUNNER_TEMP}/tarball/carlesandres-tui-kit-${VERSION}.tgz")"
-          echo "sha256=${sum%% *}" >> "${GITHUB_OUTPUT}"
-          echo "carlesandres-tui-kit-${VERSION}.tgz: ${sum%% *}"
+          PACK: ${{ steps.plan.outputs.pack }}
+        run: bun dev/release.ts pack "${RUNNER_TEMP}/tarballs"
 
-      - name: Check the tarball from a throwaway app
-        if: steps.version.outputs.publish == 'true'
+      - name: Check the tarballs from a throwaway project
+        if: steps.plan.outputs.pack != '[]'
         env:
-          VERSION: ${{ steps.version.outputs.version }}
-        run: bun run --cwd packages/tui-kit pack:check --tarball "${RUNNER_TEMP}/tarball/carlesandres-tui-kit-${VERSION}.tgz"
+          PACK: ${{ steps.plan.outputs.pack }}
+        run: bun dev/release.ts check "${RUNNER_TEMP}/tarballs"
 
-      - if: steps.version.outputs.publish == 'true'
+      - if: steps.plan.outputs.pack != '[]'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: tarball
-          path: ${{ runner.temp }}/tarball/
+          name: tarballs
+          path: ${{ runner.temp }}/tarballs/
           if-no-files-found: error
 
   # The only job that can get a token npm accepts. It checks out no code, installs nothing and runs
-  # no package scripts: it publishes the tarball the pack job checked.
+  # no package scripts: it publishes a tarball the pack job checked. One runs for each version to
+  # publish, and none stops another, so a failure leaves the other package's publish going.
   publish:
-    name: Publish to npm
+    name: Publish ${{ matrix.name }} to npm
     needs: pack
-    if: needs.pack.outputs.publish == 'true'
+    if: needs.pack.outputs.publish != '' && needs.pack.outputs.publish != '[]'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment: npm
     permissions:
       contents: read
       id-token: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.pack.outputs.publish) }}
     steps:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -210,24 +176,50 @@ jobs:
 
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: tarball
-          path: tarball
+          name: tarballs
+          path: tarballs
 
       - name: Check the tarball
         env:
-          SHA256: ${{ needs.pack.outputs.sha256 }}
-          VERSION: ${{ needs.pack.outputs.version }}
+          NAME: ${{ matrix.name }}
+          SHA256: ${{ matrix.sha256 }}
+          VERSION: ${{ matrix.version }}
         run: |
           set -euo pipefail
-          tarball="tarball/carlesandres-tui-kit-${VERSION}.tgz"
-          [ "$(ls tarball)" = "$(basename "${tarball}")" ] || { echo "Expected only ${tarball}" >&2; exit 1; }
+          # The packages in dev/release.ts's list, checked here too, without the repo's code.
+          case "${NAME}" in
+            @carlesandres/tui-kit | tuibook) ;;
+            *) echo "Not a package this workflow publishes" >&2; exit 1 ;;
+          esac
+          [[ "${VERSION}" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]] ||
+            { echo "Not a stable version" >&2; exit 1; }
           [[ "${SHA256}" =~ ^[0-9a-f]{64}$ ]] || { echo "The pack job recorded no hash" >&2; exit 1; }
+          # npm pack's file name: @scope/name becomes scope-name-<version>.tgz.
+          file="${NAME#@}"
+          tarball="tarballs/${file//\//-}-${VERSION}.tgz"
+          [ -f "${tarball}" ] || { echo "The artifact has no ${tarball}" >&2; exit 1; }
           echo "${SHA256}  ${tarball}" | sha256sum --check --strict
           manifest="$(tar -xOzf "${tarball}" package/package.json)"
-          [ "$(node -p 'JSON.parse(process.argv[1]).name' "${manifest}")" = "@carlesandres/tui-kit" ]
+          [ "$(node -p 'JSON.parse(process.argv[1]).name' "${manifest}")" = "${NAME}" ]
           [ "$(node -p 'JSON.parse(process.argv[1]).version' "${manifest}")" = "${VERSION}" ]
-          tar -tzf "${tarball}" | grep -qx package/dist/types/index.d.ts ||
-            { echo "${tarball} holds no type files" >&2; exit 1; }
+          # Every type file that the package's exports name is in the tarball.
+          types="$(node -e '
+            const types = []
+            const walk = (value) => {
+              if (typeof value !== "object" || value === null) return
+              for (const [key, inner] of Object.entries(value))
+                if (key === "types" && typeof inner === "string") types.push(inner)
+                else walk(inner)
+            }
+            walk(JSON.parse(process.argv[1]).exports)
+            console.log(types.join("\n"))
+          ' "${manifest}")"
+          [ -n "${types}" ] || { echo "${tarball}'s exports name no type files" >&2; exit 1; }
+          listing="$(tar -tzf "${tarball}")"
+          while IFS= read -r types_file; do
+            grep -qxF "package/${types_file#./}" <<< "${listing}" ||
+              { echo "${tarball} has no ${types_file}" >&2; exit 1; }
+          done <<< "${types}"
           # Trusted Publishing needs npm 11.5.1 or later.
           npm_version="$(npm --version)"
           [ "$(printf '%s\n' 11.5.1 "${npm_version}" | sort -V | head -n 1)" = 11.5.1 ] ||
@@ -235,42 +227,106 @@ jobs:
 
       - name: Publish
         env:
-          VERSION: ${{ needs.pack.outputs.version }}
+          NAME: ${{ matrix.name }}
+          VERSION: ${{ matrix.version }}
         run: |
           set -euo pipefail
-          if [ "$(npm view "@carlesandres/tui-kit@${VERSION}" version 2>/dev/null)" = "${VERSION}" ]; then
-            echo "${VERSION} is already on npm: an earlier attempt published it."
+          file="${NAME#@}"
+          tarball="./tarballs/${file//\//-}-${VERSION}.tgz"
+          if [ "$(npm view "${NAME}@${VERSION}" version 2>/dev/null)" = "${VERSION}" ]; then
+            echo "${NAME}@${VERSION} is already on npm: an earlier attempt published it."
             exit 0
           fi
-          npm publish "./tarball/carlesandres-tui-kit-${VERSION}.tgz" --ignore-scripts --access public --provenance
+          npm publish "${tarball}" --ignore-scripts --access public --provenance
 
+  # One for each version this commit releases. It runs after a publish failed too, so the package
+  # that did reach npm still gets its tag; each one first checks that its own version is on npm.
   release:
-    name: Tag the release
+    name: Tag ${{ matrix.tag }}
     needs: [pack, publish]
+    # The plan step always writes this list when the pack job succeeds.
+    if: ${{ !cancelled() && needs.pack.result == 'success' && needs.pack.outputs.release != '[]' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     permissions:
       contents: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.pack.outputs.release) }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           persist-credentials: false
 
-      - name: Create the GitHub Release and its tag
+      - name: Check the version is on npm
         env:
-          GH_TOKEN: ${{ github.token }}
-          VERSION: ${{ needs.pack.outputs.version }}
+          ACTION: ${{ matrix.action }}
+          NAME: ${{ matrix.name }}
+          VERSION: ${{ matrix.version }}
         run: |
           set -euo pipefail
-          tag="v${VERSION}"
+          # The packages in dev/release.ts's list, checked here too, without the repo's code.
+          case "${NAME}" in
+            @carlesandres/tui-kit | tuibook) ;;
+            *) echo "Not a package this workflow publishes" >&2; exit 1 ;;
+          esac
+          [[ "${VERSION}" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]] ||
+            { echo "Not a stable version" >&2; exit 1; }
+          # npm can take some minutes to show a version it has just taken.
+          attempts=1
+          [ "${ACTION}" = publish ] && attempts=20
+          for attempt in $(seq "${attempts}"); do
+            if [ "$(npm view "${NAME}@${VERSION}" version 2>/dev/null)" = "${VERSION}" ]; then
+              # Only this repo's package: a name someone else took must never get this repo's tags.
+              # npm owner ls reads the package's owners ("<name> <email>" lines, never printed here);
+              # carlesandres must be the only one. An npm error stops the step with npm's own message.
+              owners="$(npm owner ls "${NAME}")"
+              [ "$(wc -l <<< "${owners}")" = 1 ] && [ "${owners%% *}" = carlesandres ] ||
+                { echo "::error title=Not this repo's package::${NAME} on npm has an owner besides carlesandres"; exit 1; }
+              echo "${NAME}@${VERSION} is on npm."
+              exit 0
+            fi
+            [ "${attempt}" = "${attempts}" ] || sleep 15
+          done
+          if [ "${ACTION}" = by-hand ]; then
+            why="is its first version, which npm takes only from a person"
+            next="Publish this run's tarball by hand as docs/releasing.md says, then rerun this job"
+          else
+            why="is not on npm, so it is not tagged"
+            next="Rerun the failed jobs: its publish failed, or npm was slow to show it"
+          fi
+          echo "::error title=Not on npm::${NAME}@${VERSION} ${why}. ${next}."
+          exit 1
+
+      - name: Create the GitHub Release and its tag
+        env:
+          DIR: ${{ matrix.dir }}
+          GH_TOKEN: ${{ github.token }}
+          NAME: ${{ matrix.name }}
+          TAG: ${{ matrix.tag }}
+          VERSION: ${{ matrix.version }}
+        run: |
+          set -euo pipefail
+          # The kit's tags are v<version>; every other package's are <name>@<version>, and the kit
+          # stays the repo's latest release.
+          if [ "${NAME}" = "@carlesandres/tui-kit" ]; then
+            [ "${TAG}" = "v${VERSION}" ] && [ "${DIR}" = packages/tui-kit ] ||
+              { echo "Not the kit's tag or folder" >&2; exit 1; }
+            latest=true
+          else
+            [ "${TAG}" = "${NAME}@${VERSION}" ] && [ "${DIR}" = "packages/${NAME}" ] ||
+              { echo "Not ${NAME}'s tag or folder" >&2; exit 1; }
+            latest=false
+          fi
           # gh release create makes a lightweight tag, which points straight at the commit.
-          if tagged="$(gh api "repos/${GITHUB_REPOSITORY}/git/ref/tags/${tag}" --jq .object.sha 2>/dev/null)"; then
-            if [ "${tagged}" != "${GITHUB_SHA}" ] || ! gh release view "${tag}" >/dev/null; then
-              echo "${tag} exists, but not as this job makes it (on ${GITHUB_SHA}, with a release)." >&2
+          if tagged="$(gh api "repos/${GITHUB_REPOSITORY}/git/ref/tags/${TAG}" --jq .object.sha 2>/dev/null)"; then
+            if [ "${tagged}" != "${GITHUB_SHA}" ] || ! gh release view "${TAG}" >/dev/null; then
+              echo "${TAG} exists, but not as this job makes it (on ${GITHUB_SHA}, with a release)." >&2
               echo "It was made outside the release process: see docs/releasing.md." >&2
               exit 1
             fi
-            echo "${tag} is already released."
+            echo "${TAG} is already released."
             exit 0
           fi
           notes="${RUNNER_TEMP}/notes.md"
@@ -278,5 +334,6 @@ jobs:
             $0 == heading { found = 1; next }
             found && /^## / { exit }
             found { print }
-          ' packages/tui-kit/CHANGELOG.md > "${notes}"
-          gh release create "${tag}" --target "${GITHUB_SHA}" --title "${tag}" --notes-file "${notes}"
+          ' "${DIR}/CHANGELOG.md" > "${notes}"
+          gh release create "${TAG}" --target "${GITHUB_SHA}" --title "${NAME} ${VERSION}" \
+            --notes-file "${notes}" --latest="${latest}"
