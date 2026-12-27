@@ -144,7 +144,8 @@ bunx tuibook capture --check                   # write nothing; exit with 1 if a
 
 - Each run writes `stories.json` in the output folder, the list of the files it saved there. The next run deletes each file on that list that it no longer makes, such as those of a removed or renamed story, and no other file. Commit `stories.json` with the pictures.
 - If a story fails, or a story file doesn't load, the run deletes nothing: the story's old files must not go as if it had been removed. `stories.json` then keeps listing the old files, so a later run with none failing deletes those that are gone. The docs pages of a story file with a failure stay as they were.
-- Anyone can edit `stories.json`, so it is read with care: a name on it counts only if capture could have written it (`<id>.svg`, `<id>.txt` or `<title>.md`, with no folder), and is deleted only if it is a plain file with exactly that name directly in the output folder, not a link or a folder. A `stories.json` that is broken, or is a link, deletes nothing and is replaced.
+- Anyone can edit `stories.json`, so it is read with care: a name on it counts only if capture could have written it (`<id>.svg`, `<id>.txt` or `<title>.md`, in lower case, with no folder), and is deleted only if it is a plain file with exactly that name directly in the output folder, not a link or a folder. A `stories.json` that is broken, or is a link, deletes nothing and is replaced.
+- Keep only tuibook's files in the output folder: a run writes over a file of yours that has a name it makes, such as `notes.md` for the title "Notes", or `README.md` for "Readme" on macOS, where file names ignore case.
 
 ### Checking that the files are up to date
 

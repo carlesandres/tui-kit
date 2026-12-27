@@ -288,6 +288,8 @@ describe("captureStory", () => {
 			".md",
 			"stories.json",
 			"a--b.png",
+			"README.md",
+			"Dialog--Plain.svg",
 		])
 			expect(() => outputPath("/out", name)).toThrow("can't name a file")
 	})

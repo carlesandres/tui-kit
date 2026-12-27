@@ -201,6 +201,7 @@ describe("deleting the files of removed stories", () => {
 		const away = outsideFolder()
 		writeFileSync(join(root, "package--x.svg"), "next to the folder")
 		writeFileSync(join(folder, "README.md"), "my readme")
+		writeFileSync(join(folder, "Guide--Intro.svg"), "my picture")
 		writeFileSync(join(folder, "notes.txt"), "my notes")
 		writeFileSync(join(folder, "picture.png"), "png")
 		mkdirSync(join(folder, "folder--x.svg"))
@@ -214,6 +215,8 @@ describe("deleting the files of removed stories", () => {
 					"../../keep--me.svg",
 					`sub/${"a--b.svg"}`,
 					"readme.md",
+					"README.md",
+					"Guide--Intro.svg",
 					"notes.txt",
 					"picture.png",
 					"stories.json",
@@ -319,7 +322,7 @@ describe("capture --check", () => {
 		expect(code).toBe(1)
 		expect(err).toContain("FAIL src/hints.stories.tsx, export Short:\nError: drawing broke")
 		expect(err).not.toContain("left-over")
-		expect(out).toContain("All 6 files in docs/stories match the stories; 1 failed.")
+		expect(out).toContain("All 6 files in docs/stories match the stories, but 1 failed.")
 	})
 
 	test("--theme is checked against pictures made with the same --theme", () => {

@@ -20,17 +20,21 @@ import { dirname, join, resolve } from "node:path"
 
 export const recordName = "stories.json"
 
-/** Letters and digits, in words joined by single dashes: what `storyId` makes of a title or name. */
+/** Letters and digits, in words joined by single dashes. */
 const words = "[\\p{L}\\p{N}]+(?:-[\\p{L}\\p{N}]+)*"
-/** A story's picture or text copy, `dialog--title-in-border.svg`, or a component's docs page, `dialog.md`. */
-const ownName = new RegExp(`^(?:${words}--${words}\\.(?:svg|txt)|${words}\\.md)$`, "u")
+const ownPattern = new RegExp(`^(?:${words}--${words}\\.(?:svg|txt)|${words}\\.md)$`, "u")
+/**
+ * A story's picture or text copy, `dialog--title-in-border.svg`, or a component's docs page,
+ * `dialog.md`. Lower case only, as `storyId` makes every id, so a person's `README.md` is never one.
+ */
+const ownName = (name: string) => ownPattern.test(name) && name === name.toLowerCase()
 
 /**
  * Where a picture, text copy or docs page goes: `file` directly inside `folder`. It refuses a name that
  * capture can't have made, so no title or name can write outside the folder.
  */
 export const outputPath = (folder: string, file: string): string => {
-	if (!ownName.test(file))
+	if (!ownName(file))
 		throw new Error(
 			`tuibook: "${file}" can't name a file: a story's title and name each need a letter or a digit`,
 		)
@@ -55,7 +59,7 @@ const readRecord = (folder: string, files: ReadonlySet<string>): string[] | unde
 		const record: unknown = JSON.parse(readFileSync(join(folder, recordName), "utf8"))
 		const listed = (record as { files?: unknown } | null)?.files
 		if (!Array.isArray(listed)) return undefined
-		return listed.filter((name): name is string => typeof name === "string" && ownName.test(name))
+		return listed.filter((name): name is string => typeof name === "string" && ownName(name))
 	} catch {
 		return undefined
 	}

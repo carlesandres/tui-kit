@@ -327,7 +327,7 @@ export const capture = async ({
 			for (const { kind, file } of found) logError(`${kind.padEnd(9)} ${shown(join(output, file))}`)
 			log(
 				found.length === 0
-					? `All ${count(plan.writes.size, "file")} in ${shown(output)} match the stories${failures}.`
+					? `All ${count(plan.writes.size, "file")} in ${shown(output)} match the stories${failed > 0 ? `, but ${failed} failed` : ""}.`
 					: `${count(found.length, "file")} in ${shown(output)} ${found.length === 1 ? "differs" : "differ"} from the stories; tuibook capture updates them${failures}.`,
 			)
 			return failed > 0 || found.length > 0 ? 1 : 0

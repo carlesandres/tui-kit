@@ -160,6 +160,8 @@ The third is reliable on 0.9.17: it uses only OpenTUI's public interface (`keyIn
 
 **Why:** the pictures of a removed story would otherwise stay in the docs, looking current. Deleting every file in the folder that a run didn't make would also take a person's own files there. Anyone can edit the list, so it isn't trusted: a name with a folder in it, another kind of file, a link, a folder, or a name that matches a file only by its case can't make capture delete or read anything outside the folder, or anything it didn't write. A failing story's files can't be told from a removed story's, so they must not be deleted. Deleting nothing in such a run is simpler than recording which story made each file, and the next run with none failing catches up.
 
+**What it doesn't:** a run writes over a person's own file that has a name it makes, such as `notes.md` for the title "Notes", as it always did for pictures. The output folder is tuibook's.
+
 ## `--check` is a run that writes nothing
 
 **Choice:** `tuibook capture --check` works out what a run would write and delete, compares that with the folder, lists each difference and exits with 1 if there is one. `--theme` is not special: a run with it records and deletes like any other, and `--check` needs the same `--theme` as the run that made the files.
