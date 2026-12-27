@@ -53,6 +53,7 @@ const isStory = (value: unknown): value is Story<unknown> =>
 	typeof value === "object" &&
 	value !== null &&
 	typeof (value as Partial<Story<unknown>>).mount === "function" &&
+	typeof (value as Partial<Story<unknown>>).order === "number" &&
 	typeof (value as Partial<Story<unknown>>).size === "object"
 
 /** The config file: the one given, or the only one in the project folder. */
@@ -255,8 +256,12 @@ export const capture = async ({
 				logError(`FAIL ${shown(path)} didn't load:\n${describeError(error)}`)
 				continue
 			}
-			for (const [exportName, story] of Object.entries(exports)) {
-				if (!isStory(story)) continue
+			// In the order the file defines its stories, not the export names' order, which is how
+			// JavaScript lists a module's exports.
+			const stories = Object.entries(exports)
+				.filter((entry): entry is [string, Story<unknown>] => isStory(entry[1]))
+				.sort(([, a], [, b]) => a.order - b.order)
+			for (const [exportName, story] of stories) {
 				const where = `${shown(path)}, export ${exportName}`
 				try {
 					const captured = await holdingLogs(

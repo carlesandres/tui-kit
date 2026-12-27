@@ -22,7 +22,7 @@ Small code that connects an app to opencode V2 themes.
 _Avoid_: Adapter, theme layer
 
 **Package**:
-What one library in this repo publishes on npm: its TypeScript source, its type files, README and licences. There are two: the kit, `@carlesandres/tui-kit`, which apps install at an exact version, and tuibook, which is not released yet.
+What one library in this repo publishes on npm: its TypeScript source, its type files, README and licences. There are two: the kit, `@carlesandres/tui-kit`, which apps install at an exact version, and tuibook, which projects install as a development dependency.
 _Avoid_: Build, bundle, dist
 
 **Type files**:

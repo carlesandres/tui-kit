@@ -139,7 +139,7 @@ describe("plan", () => {
 		expect(result.notices).toContain("tuibook is private: not released.")
 	})
 
-	test("today's repo, with tuibook private and not on npm, releases nothing", () => {
+	test("a private package at 0.0.0 that is not on npm, as tuibook was before its first version, releases nothing", () => {
 		const result = plan(
 			repo(unchanged("0.2.0"), { version: "0.0.0", private: true, npm: undefined }),
 			sha,

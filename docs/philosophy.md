@@ -160,6 +160,12 @@ The third is reliable on 0.9.17: it uses only OpenTUI's public interface (`keyIn
 
 **What it doesn't:** the page's source is hard to read, since nearly every punctuation mark has a backslash. A description keeps its paragraphs, but not its other line breaks or its indentation.
 
+## A page keeps the order of the file
+
+**Choice:** a docs page lists a file's stories in the order the file defines them. Each story counts the stories made before it, as `order`, and capture sorts a file's exports by that number. Stories from two files that share a title come file by file, the files sorted by path.
+
+**Why:** JavaScript lists a module's exports by name, so a page in export order put "Content Too Long" before "Title Inside", and an author couldn't put the default look first. A file makes its stories from top to bottom, so the count follows the file, whatever was loaded before it and on any machine; only the order within a file is used, never the number itself. Reading the order from the file's source would need a parser.
+
 ## Capture deletes only what it recorded
 
 **Choice:** each run writes `stories.json` in the output folder, the list of files it saved there, and the next run deletes the listed files it no longer makes. A name on the list counts only if capture could have made it, and only a plain file with exactly that name directly in the folder is deleted. A run in which any story fails deletes nothing and writes no docs page, and keeps the old names on the list. A file that a run fails to delete stays on the list too.

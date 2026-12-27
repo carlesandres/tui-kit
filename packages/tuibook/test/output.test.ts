@@ -84,17 +84,17 @@ describe("pages", () => {
 			[
 				"# Dialog",
 				"",
-				"## Long",
-				"",
-				"Its \\*title\\* is \\[too long\\]\\(https<span></span>\\:\\/\\/x<span></span>\\.io\\)<span></span>\\.",
-				"",
-				"![Dialog\\: Long](dialog--long.svg)",
-				"",
 				"## Plain",
 				"",
 				"A window over the page<span></span>\\.",
 				"",
 				"![Dialog\\: Plain](dialog--plain.svg)",
+				"",
+				"## Long",
+				"",
+				"Its \\*title\\* is \\[too long\\]\\(https<span></span>\\:\\/\\/x<span></span>\\.io\\)<span></span>\\.",
+				"",
+				"![Dialog\\: Long](dialog--long.svg)",
 				"",
 			].join("\n"),
 		)
@@ -125,10 +125,41 @@ describe("pages", () => {
 		})
 		expect(run(root, "capture").code).toBe(0)
 		expect(read(root, "docs/stories/dialog.md").match(/^## .*/gm)).toEqual([
-			"## Long",
 			"## Plain",
+			"## Long",
 			"## Wide",
 		])
+	})
+
+	test("a page lists each file's stories in the order the file defines them, whatever was loaded first", () => {
+		const stories = (...names: string[]) => `
+/** @jsxImportSource @opentui/react */
+import config from "../stories.config.tsx"
+const meta = config.meta({ title: "Dialog", render: () => <text>dialog</text> })
+${names.map((name) => `export const ${name} = meta.story()`).join("\n")}
+`
+		const root = project({
+			"stories.config.tsx": config,
+			// Loads the second file, whose stories are then made first, before its own.
+			"src/a.stories.tsx": `import "./b.stories.tsx"\n${stories("Zebra", "apple", "Middle")}`,
+			"src/b.stories.tsx": stories("Yak", "Bee"),
+		})
+		expect(run(root, "capture").code).toBe(0)
+		expect(read(root, "docs/stories/dialog.md").match(/^## .*/gm)).toEqual([
+			"## Zebra",
+			"## Apple",
+			"## Middle",
+			"## Yak",
+			"## Bee",
+		])
+		// Without the import, the same files give the same page.
+		const alone = project({
+			"stories.config.tsx": config,
+			"src/a.stories.tsx": stories("Zebra", "apple", "Middle"),
+			"src/b.stories.tsx": stories("Yak", "Bee"),
+		})
+		expect(run(alone, "capture").code).toBe(0)
+		expect(read(alone, "docs/stories/dialog.md")).toBe(read(root, "docs/stories/dialog.md"))
 	})
 
 	test("two titles that make the same page stop the command, naming both, and save nothing", () => {
@@ -144,7 +175,7 @@ export const Wide = config.meta({ title: "DIALOG!", render: () => <text>x</text>
 		const { code, err } = run(root, "capture")
 		expect(code).toBe(1)
 		expect(err).toContain(
-			'tuibook capture: the titles "Dialog" (src/dialog.stories.tsx, export Long) and "DIALOG!" (src/other.stories.tsx, export Wide) both make the docs page dialog.md',
+			'tuibook capture: the titles "Dialog" (src/dialog.stories.tsx, export Plain) and "DIALOG!" (src/other.stories.tsx, export Wide) both make the docs page dialog.md',
 		)
 		expect(() => readdirSync(output(root))).toThrow()
 	})
@@ -338,8 +369,8 @@ describe("capture --check", () => {
 		const { code, out, err } = run(root, "capture", "--check")
 		expect(code).toBe(1)
 		expect(err.split("\n").filter((line) => !line.startsWith("ok"))).toEqual([
-			"missing   docs/stories/dialog--long.txt",
 			"changed   docs/stories/dialog--plain.svg",
+			"missing   docs/stories/dialog--long.txt",
 			"changed   docs/stories/dialog.md",
 			"changed   docs/stories/stories.json",
 			"left-over docs/stories/hints--short.svg",

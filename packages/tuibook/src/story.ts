@@ -58,6 +58,11 @@ export interface MountedStory {
 
 export interface Story<Props> {
 	readonly args: Props
+	/**
+	 * How many stories were made before this one. Only the order counts: a file's stories are made
+	 * in the order the file defines them, so a tool lists them by this number.
+	 */
+	readonly order: number
 	readonly description: string | undefined
 	/** The closest size: the story's, then the file's, then the config's. */
 	readonly size: Size
