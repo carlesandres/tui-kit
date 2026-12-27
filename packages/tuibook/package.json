@@ -1,6 +1,6 @@
 {
 	"name": "tuibook",
-	"version": "0.0.0",
+	"version": "0.1.0",
 	"description": "A Storybook for terminal components built with OpenTUI and its React renderer, for Bun",
 	"keywords": ["opentui", "tui", "terminal", "bun", "storybook", "stories", "react"],
 	"homepage": "https://github.com/carlesandres/tui-kit/tree/main/packages/tuibook#readme",
