@@ -46,15 +46,16 @@ export const outputPath = (folder: string, file: string): string => {
 /** Two names that a file system may treat as one file, such as the same letters composed another way. */
 export const sameFileKey = (name: string) => name.normalize("NFC").toUpperCase().toLowerCase()
 
-/** The names directly in `folder` that are plain files, not links or folders; none if it doesn't exist. */
-const plainFiles = (folder: string): Set<string> => {
-	if (!existsSync(folder)) return new Set()
-	return new Set(readdirSync(folder).filter((name) => lstatSync(join(folder, name)).isFile()))
-}
+/** The names directly in `folder`, none if it doesn't exist. */
+const names = (folder: string): string[] => (existsSync(folder) ? readdirSync(folder) : [])
+
+/** The names directly in `folder` that are plain files, not links or folders. */
+const plainFiles = (folder: string): Set<string> =>
+	new Set(names(folder).filter((name) => lstatSync(join(folder, name)).isFile()))
 
 /** The names in the record that capture could have written, or undefined if it is broken. */
 const readRecord = (folder: string, files: ReadonlySet<string>): string[] | undefined => {
-	if (!files.has(recordName)) return existsSync(join(folder, recordName)) ? undefined : []
+	if (!files.has(recordName)) return names(folder).includes(recordName) ? undefined : []
 	try {
 		const record: unknown = JSON.parse(readFileSync(join(folder, recordName), "utf8"))
 		const listed = (record as { files?: unknown } | null)?.files
@@ -109,7 +110,7 @@ export interface Difference {
 /** How `folder` differs from what `plan` would leave there, without writing or deleting anything. */
 export const differences = (folder: string, plan: OutputPlan): Difference[] => {
 	const present = plainFiles(folder)
-	const listed = existsSync(folder) ? new Set(readdirSync(folder)) : new Set<string>()
+	const listed = new Set(names(folder))
 	const found: Difference[] = []
 	for (const [file, text] of plan.writes) {
 		if (!listed.has(file)) found.push({ kind: "missing", file })

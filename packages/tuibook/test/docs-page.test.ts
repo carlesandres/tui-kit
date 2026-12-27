@@ -7,9 +7,17 @@ test("every ASCII punctuation character is escaped, so text can't add markup", (
 	)
 })
 
-test("a comment goes before each . : and @ after other text, so GitHub finds no link or emoji", () => {
+test("an empty element goes before each . : @ and $ after other text, so GitHub finds no link, emoji or maths", () => {
 	expect(markdownText("https://x.io www.x.io ada@x.io :smile: .start")).toBe(
-		"https<!---->\\:\\/\\/x<!---->\\.io www<!---->\\.x<!---->\\.io ada<!---->\\@x<!---->\\.io \\:smile<!---->\\: \\.start",
+		"https<span></span>\\:\\/\\/x<span></span>\\.io www<span></span>\\.x<span></span>\\.io ada<span></span>\\@x<span></span>\\.io \\:smile<span></span>\\: \\.start",
+	)
+})
+
+test("a zero-width space goes before text that starts with $, so GitHub draws no maths", () => {
+	expect(markdownText("$$x$$")).toBe("&#8203;\\$<span></span>\\$x<span></span>\\$<span></span>\\$")
+	expect(markdownText("$x$ costs $5")).toBe("&#8203;\\$x<span></span>\\$ costs \\$5")
+	expect(docsPage("$$x$$", [{ id: "x--y", name: "$y$", description: undefined }])).toBe(
+		"# &#8203;\\$<span></span>\\$x<span></span>\\$<span></span>\\$\n\n## &#8203;\\$y<span></span>\\$\n\n![\\$\\$x\\$\\$\\: \\$y\\$](x--y.svg)\n",
 	)
 })
 
@@ -38,9 +46,9 @@ test("a page has the title, then each story's name, description and picture", ()
 			"",
 			"## Long Title",
 			"",
-			"The title is \\*too\\* long<!---->\\.",
+			"The title is \\*too\\* long<span></span>\\.",
 			"",
-			"It is cut<!---->\\: see https<!---->\\:\\/\\/x<!---->\\.io<!---->\\.",
+			"It is cut<span></span>\\: see https<span></span>\\:\\/\\/x<span></span>\\.io<span></span>\\.",
 			"",
 			"![Dialog\\: Long Title](dialog--long-title.svg)",
 			"",

@@ -2,18 +2,18 @@
 
 ## Plain
 
-A box with a rounded border\, a title in it and two colours<!---->\. See \*this\* \<b\><!---->\.
+A box with a rounded border\, a title in it and two colours<span></span>\. See \*this\* \<b\><span></span>\.
 
 ![Panel\: Plain](panel--plain.svg)
 
 ## Typed
 
-A box with a rounded border\, a title in it and two colours<!---->\. See \*this\* \<b\><!---->\.
+A box with a rounded border\, a title in it and two colours<span></span>\. See \*this\* \<b\><span></span>\.
 
 ![Panel\: Typed](panel--typed.svg)
 
 ## Wide Text
 
-Wide characters and emoji take two cells<!---->\: ada<!---->\@example<!---->\.com\, https<!---->\:\/\/example<!---->\.com<!---->\.
+Wide characters and emoji take two cells<span></span>\: ada<span></span>\@example<span></span>\.com\, https<span></span>\:\/\/example<span></span>\.com<span></span>\.
 
 ![Panel\: Wide Text](panel--wide-text.svg)

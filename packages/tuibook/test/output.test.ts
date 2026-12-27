@@ -84,13 +84,13 @@ describe("pages", () => {
 				"",
 				"## Long",
 				"",
-				"Its \\*title\\* is \\[too long\\]\\(https<!---->\\:\\/\\/x<!---->\\.io\\)<!---->\\.",
+				"Its \\*title\\* is \\[too long\\]\\(https<span></span>\\:\\/\\/x<span></span>\\.io\\)<span></span>\\.",
 				"",
 				"![Dialog\\: Long](dialog--long.svg)",
 				"",
 				"## Plain",
 				"",
-				"A window over the page<!---->\\.",
+				"A window over the page<span></span>\\.",
 				"",
 				"![Dialog\\: Plain](dialog--plain.svg)",
 				"",
@@ -258,6 +258,10 @@ describe("deleting the files of removed stories", () => {
 		expect(read(away, "stories.json")).toBe(JSON.stringify({ files: ["hints--short.svg"] }))
 
 		writeFileSync(join(folder, "stories.json"), "{ not json")
+		expect(run(root, "capture").err).toContain("isn't a record tuibook can read")
+
+		rmSync(join(folder, "stories.json"))
+		symlinkSync(join(away, "missing.json"), join(folder, "stories.json"))
 		expect(run(root, "capture").err).toContain("isn't a record tuibook can read")
 	})
 })

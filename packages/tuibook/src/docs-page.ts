@@ -13,11 +13,18 @@ export interface DocsPageStory {
 const punctuation = /[!-/:-@[-`{-~]/
 
 /**
- * GitHub links a URL, a `www.` address or an email address, and turns `:name:` into an emoji, even
- * when their characters are escaped. None of them is found across an HTML comment, and an empty one
- * shows nothing, so one goes before each of these characters that follows other text.
+ * GitHub links a URL, a `www.` address or an email address, turns `:name:` into an emoji and `$x$`
+ * into maths, even when their characters are escaped. It finds none of them across an HTML element,
+ * and an empty one shows nothing, so one goes before each of these characters that follows other
+ * text.
  */
-const linkBreaks = new Set([".", ":", "@"])
+const breaks = new Set([".", ":", "@", "$"])
+const empty = "<span></span>"
+/**
+ * GitHub also draws a paragraph or heading whose text is `$$x$$` as maths, whatever elements are in
+ * it, but not when an invisible zero-width space comes first.
+ */
+const zeroWidthSpace = "&#8203;"
 
 /**
  * A story's text as one line of plain Markdown text: spaces and line breaks become single spaces,
@@ -30,15 +37,16 @@ export const markdownText = (text: string): string => {
 		.replace(/\s+/gu, " ")
 		.trim()
 		.replace(/\p{Cc}/gu, "\ufffd")) {
-		if (linkBreaks.has(character) && previous !== " ") markdown += "<!---->"
+		if (breaks.has(character) && previous !== " ") markdown += empty
 		markdown += punctuation.test(character) ? `\\${character}` : character
 		previous = character
 	}
-	return markdown
+	return markdown.startsWith("\\$") ? `${zeroWidthSpace}${markdown}` : markdown
 }
 
-/** Image text, which GitHub never links, so it needs only the escapes. */
-const altText = (text: string): string => markdownText(text).replaceAll("<!---->", "")
+/** Image text, which GitHub shows as it is, so it needs only the escapes. */
+const altText = (text: string): string =>
+	markdownText(text).replaceAll(empty, "").replace(zeroWidthSpace, "")
 
 /** A description's paragraphs, which blank lines separate, each as one line. */
 const paragraphs = (text: string): string[] =>
