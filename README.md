@@ -7,9 +7,11 @@ The library of [OpenTUI](https://github.com/anomalyco/opentui) components that C
 1. Shortcut hints.
 2. A one-line text input.
 
+[`tuibook`](packages/tuibook) is the repo's second package: a Storybook for terminal components built with OpenTUI and its React renderer. It is empty for now and not released yet.
+
 ## Principles
 
-- **Two apps or nothing.** A component joins only when house and folio both need it, and both switch to it.
+- **Two apps or nothing.** A component joins only when house and folio both need it, and both switch to it. Tools for developing and documenting components don't need two apps, because no app installs them.
 - **One component at a time.** Both apps use a component before work on the next one starts.
 - **Colours come from opencode.** Components take them straight from the app's opencode V2 theme, using its token names. The kit has no tokens of its own, and the only themes it holds are opencode's own.
 - **Default behaviours, with overrides.** Components do the common thing when the app says nothing (a dialog closes on Esc), and the app can switch that off or decide case by case.
@@ -51,13 +53,14 @@ Apps install the package from npm at an exact version (`bun add --exact @carlesa
 
 ## Development
 
-Needs [Bun](https://bun.sh) 1.3.14 (see `.bun-version`).
+Needs [Bun](https://bun.sh) 1.3.14 (see `.bun-version`). CI runs `pack:check` for every package in `packages/`.
 
 ```sh
 bun install --frozen-lockfile   # install from the lockfile
 bun run typecheck               # type-check every package under strict compiler settings
 bun run test                    # check the format and lint, then run the tests
 bun run --cwd packages/tui-kit pack:check   # pack the kit and check it from a throwaway app
+bun run --cwd packages/tuibook pack:check   # pack tuibook and check it from a throwaway project
 bun run changeset               # write a release note for the next version
 ```
 

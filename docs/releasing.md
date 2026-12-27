@@ -2,6 +2,8 @@
 
 How a version of `@carlesandres/tui-kit` gets to npm. `.github/workflows/release.yml` and `.changeset/config.json` are the sources of truth, and their comments explain each step; when this page and the workflow disagree, the workflow is right: fix this page.
 
+`tuibook`, in `packages/tuibook`, is not released yet. Its `package.json` sets `"private": true`, so npm refuses to publish it and Changesets never versions it (`privatePackages` in `.changeset/config.json`), and `release.yml` only ever packs and publishes the kit. Add no changeset for it until TUI-37 adds it to this flow.
+
 ## The flow
 
 1. A pull request that changes what apps install adds a changeset: `bun run changeset`, or a file in `.changeset/` by hand:

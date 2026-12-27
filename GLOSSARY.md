@@ -1,6 +1,6 @@
 # tui-kit
 
-The words used in this library of components for terminal apps built with OpenTUI, published on npm as `@carlesandres/tui-kit`.
+The words used in this repo: tui-kit, a library of components for terminal apps built with OpenTUI, published on npm as `@carlesandres/tui-kit`, and tuibook, a Storybook for such components.
 
 ## Language
 
@@ -22,11 +22,11 @@ Small code that connects an app to opencode V2 themes.
 _Avoid_: Adapter, theme layer
 
 **Package**:
-The kit as published on npm, `@carlesandres/tui-kit`, which apps install at an exact version: its TypeScript source, its type files, README and licences.
+What one library in this repo publishes on npm: its TypeScript source, its type files, README and licences. There are two: the kit, `@carlesandres/tui-kit`, which apps install at an exact version, and tuibook, which is not released yet.
 _Avoid_: Build, bundle, dist
 
 **Type files**:
-The type declaration files (`.d.ts`) in the package, generated when it is packed, which apps type-check against instead of the kit's source.
+The type declaration files (`.d.ts`) in the package, generated when it is packed, which apps type-check against instead of the package's source.
 _Avoid_: Typings, declarations, build output
 
 ### Components
@@ -70,3 +70,21 @@ _Avoid_: Customisation, escape hatch, style override
 **Variant**:
 A named alternative look of a component, such as a danger dialog, with colours only from the opencode V2 theme.
 _Avoid_: Style prop, override
+
+### Stories
+
+**Story**:
+One component shown in one situation, such as a dialog whose title is too long to fit. A story is a situation, not a look: one variant can appear in many stories.
+_Avoid_: Variant, example, demo, fixture
+
+**Story browser**:
+tuibook's terminal app for looking through live stories.
+_Avoid_: Gallery, viewer, explorer
+
+**Capture**:
+tuibook's command that draws every story and saves a picture of each.
+_Avoid_: Snapshot, screenshot, export
+
+**Story host**:
+The small program that draws one story full screen.
+_Avoid_: Runner, preview, child
