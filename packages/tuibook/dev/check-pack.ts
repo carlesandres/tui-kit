@@ -2,7 +2,8 @@
  * Packs tuibook as npm would publish it and checks the tarball from outside the repo, as a project
  * sees it: the files it holds and its dependencies, then a throwaway project that installs it,
  * loads `tuibook/react` and `tuibook/testing` with Bun, type-checks them against the type files
- * under stricter settings than tuibook's, and fails to import plain `tuibook`.
+ * under stricter settings than tuibook's, fails to import plain `tuibook`, and runs the installed
+ * `tuibook` command on a story, as a user would.
  *
  *   bun run pack:check                      # pack, check it all, then delete the tarball
  *   bun run pack:check --out <dir>          # pack into <dir> and check its files only
@@ -12,9 +13,9 @@
  * the tarball's hash, and only then let the throwaway project install packages that no lockfile
  * pins. It packs with `--ignore-scripts`, as a release publishes, so it writes the type files first.
  */
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs"
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
-import { join, resolve } from "node:path"
+import { delimiter, dirname, join, resolve } from "node:path"
 import { parseArgs } from "node:util"
 import book from "../package.json" with { type: "json" }
 import workspace from "../../../package.json" with { type: "json" }
@@ -27,8 +28,19 @@ const fail = (message: string): never => {
 	process.exit(1)
 }
 
-const run = (command: string[], cwd: string): string => {
-	const result = Bun.spawnSync(command, { cwd, stderr: "pipe", stdout: "pipe" })
+const run = (
+	command: string[],
+	cwd: string,
+	env: Record<string, string | undefined> = process.env,
+): string => {
+	const start = () => {
+		try {
+			return Bun.spawnSync(command, { cwd, env, stderr: "pipe", stdout: "pipe" })
+		} catch (error) {
+			return fail(`\`${command.join(" ")}\` didn't start in ${cwd}: ${String(error)}`)
+		}
+	}
+	const result = start()
 	const output = `${result.stdout.toString()}${result.stderr.toString()}`
 	if (result.exitCode !== 0) fail(`\`${command.join(" ")}\` failed in ${cwd}:\n${output}`)
 	return output
@@ -178,6 +190,35 @@ if (!plainTypes.stdout.toString().includes("error TS2307: Cannot find module 'tu
 console.log(
 	`tsc passed, reading tuibook's types only from ${bookFiles.length} files in dist/types/, and refused plain tuibook.`,
 )
+
+// The installed command, run through its link in node_modules/.bin, saves a story and then checks it.
+write(
+	"stories.config.tsx",
+	`import { defineConfig } from "tuibook/react"\n\nexport default defineConfig({ stories: "*.stories.tsx" })`,
+)
+write(
+	"hello.stories.tsx",
+	`
+/** @jsxImportSource @opentui/react */
+import config from "./stories.config.tsx"
+
+export const Plain = config.meta({ render: () => <text>Hello</text> }).story()
+`,
+)
+const bin = join(app, "node_modules/.bin/tuibook")
+if (!existsSync(bin)) fail("installing tuibook gave no tuibook command")
+// The Bun running this goes first on PATH, for the command's `#!/usr/bin/env bun` line.
+const command = (...args: string[]) =>
+	run([bin, ...args], app, {
+		...process.env,
+		PATH: `${dirname(process.execPath)}${delimiter}${process.env["PATH"] ?? ""}`,
+	})
+if (!command("capture").includes("Saved 1 story and 1 docs page in docs/stories."))
+	fail("tuibook capture didn't save the story and its docs page")
+if (!readFileSync(join(app, "docs/stories/hello--plain.txt"), "utf8").startsWith("Hello"))
+	fail("the story's text copy doesn't show its text")
+command("capture", "--check")
+console.log("The installed tuibook command saved a story and its docs page, and --check passed.")
 
 rmSync(app, { recursive: true, force: true })
 if (!values.tarball) rmSync(out, { recursive: true, force: true })

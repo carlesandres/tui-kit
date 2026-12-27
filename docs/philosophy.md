@@ -146,6 +146,28 @@ The third is reliable on 0.9.17: it uses only OpenTUI's public interface (`keyIn
 
 **What it doesn't:** dashed and diagonal line characters stay text. Dim text is drawn halfway between its colour and the background, which terminals do differently.
 
+## A docs page per component, in Markdown
+
+**Choice:** capture writes a Markdown page for each story title next to the pictures, with each story's name, description and picture. A story's text is escaped character by character: a backslash before each ASCII punctuation character, an empty element, `<span></span>`, before each `.`, `:`, `@` and `$` that follows other text, and a zero-width space before text that starts with `$`. Two titles that give the same page name stop the run.
+
+**Why:** GitHub shows a Markdown file with its pictures, so anyone can look through the stories with no website to run or keep up. Unescaped, a story's text could add markup or a link to a page that GitHub shows. A backslash is Markdown's own escape, but GitHub still finds URLs, `www.` addresses, email addresses, `:emoji:` names and `$maths$` in escaped text. With GitHub's Markdown renderer, tested in December 2026, it finds none across an HTML element, which shows nothing when it is empty, and it doesn't draw a paragraph that starts with an invisible zero-width space as maths. An HTML comment stopped links but not emoji or maths. A page per title, not per file, is how Storybook groups stories. Refusing a second title for a page name keeps one component from overwriting another's page.
+
+**What it doesn't:** the page's source is hard to read, since nearly every punctuation mark has a backslash. A description keeps its paragraphs, but not its other line breaks or its indentation.
+
+## Capture deletes only what it recorded
+
+**Choice:** each run writes `stories.json` in the output folder, the list of files it saved there, and the next run deletes the listed files it no longer makes. A name on the list counts only if capture could have made it, and only a plain file with exactly that name directly in the folder is deleted. A run in which any story fails deletes nothing and writes no docs page, and keeps the old names on the list. A file that a run fails to delete stays on the list too.
+
+**Why:** the pictures of a removed story would otherwise stay in the docs, looking current. Deleting every file in the folder that a run didn't make would also take a person's own files there. Anyone can edit the list, so it isn't trusted: a name with a folder in it, another kind of file, a link, a folder, or a name that matches a file only by its case can't make capture delete or read anything outside the folder, or anything it didn't write. A failing story's files can't be told from a removed story's, so they must not be deleted. Deleting nothing in such a run is simpler than recording which story made each file, and the next run with none failing catches up. A file dropped from the list before it is gone would stay in the folder with nothing to delete it. A failed story's section can't be written, and a page without it would look as if the story had been removed.
+
+**What it doesn't:** a run writes over a person's own file that has a name it makes, such as `notes.md` for the title "Notes", as it always did for pictures. The output folder is tuibook's.
+
+## `--check` is a run that writes nothing
+
+**Choice:** `tuibook capture --check` works out what a run would write and delete, compares that with the folder, lists each difference and exits with 1 if there is one. `--theme` is not special: a run with it records and deletes like any other, and `--check` needs the same `--theme` as the run that made the files.
+
+**Why:** a check that shares every step of a run can't disagree with it. The same code makes the same bytes on any machine, so any difference is real, and CI can fail a pull request whose pictures don't match its code. A run with `--theme` writes the same file names as one without, so treating it as a preview that records nothing would leave files that no record knows about. tuibook's own tests check a set of committed files made on another machine, so a change that makes the bytes depend on the machine fails in CI.
+
 ## A key press waits for the key
 
 **Choice:** `press` waits until OpenTUI has delivered the key to the story, then lets React finish and draws the screen. A key that never arrives fails after a second.

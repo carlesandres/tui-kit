@@ -90,8 +90,12 @@ tuibook's terminal app for looking through live stories.
 _Avoid_: Gallery, viewer, explorer
 
 **Capture**:
-tuibook's command that draws every story and saves a picture of each.
+tuibook's command that draws every story and saves a picture of each, and a docs page for each component. With `--check`, it only checks that they are up to date.
 _Avoid_: Snapshot, screenshot, export
+
+**Docs page**:
+The Markdown file that capture writes for each component, named after its title, with the name, description and picture of each of its stories.
+_Avoid_: Page (the screen behind a dialog), story page, doc
 
 **Story host**:
 The small program that draws one story full screen.

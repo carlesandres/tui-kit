@@ -1,70 +1,15 @@
 /** @jsxImportSource @opentui/react */
-import {
-	mkdirSync,
-	mkdtempSync,
-	readdirSync,
-	readFileSync,
-	rmSync,
-	symlinkSync,
-	writeFileSync,
-} from "node:fs"
-import { tmpdir } from "node:os"
-import { dirname, join } from "node:path"
+import { readdirSync, writeFileSync } from "node:fs"
+import { join } from "node:path"
 import { useRenderer } from "@opentui/react"
-import { afterAll, describe, expect, test } from "bun:test"
+import { describe, expect, test } from "bun:test"
 import { useEffect, useState } from "react"
-import { captureStory, outputPath } from "../src/capture.ts"
+import { captureStory } from "../src/capture.ts"
 import { openStory } from "../src/open-story.ts"
+import { outputPath } from "../src/output.ts"
 import { defineConfig } from "../src/react.tsx"
+import { config, list, project, read, run, runWith } from "./project.ts"
 
-const packageRoot = join(import.meta.dir, "..")
-const cli = join(packageRoot, "src/cli.ts")
-const react = join(packageRoot, "src/react.tsx")
-
-const projects: string[] = []
-afterAll(() => {
-	for (const project of projects) rmSync(project, { recursive: true, force: true })
-})
-
-/**
- * A throwaway project outside the repo with these files, which import tuibook from its source and
- * OpenTUI and React from tuibook's own node_modules. `TUIBOOK` in a file becomes tuibook/react.
- */
-const project = (files: Record<string, string>): string => {
-	const root = mkdtempSync(join(tmpdir(), "tuibook-capture-"))
-	projects.push(root)
-	symlinkSync(join(packageRoot, "node_modules"), join(root, "node_modules"))
-	for (const [file, text] of Object.entries(files)) {
-		mkdirSync(dirname(join(root, file)), { recursive: true })
-		writeFileSync(join(root, file), text.replaceAll("TUIBOOK", react))
-	}
-	return root
-}
-
-const run = (cwd: string, ...args: string[]) => {
-	const result = Bun.spawnSync([process.execPath, cli, ...args], {
-		cwd,
-		stdout: "pipe",
-		stderr: "pipe",
-		env: { ...process.env, ...extraEnv },
-	})
-	return { code: result.exitCode, out: result.stdout.toString(), err: result.stderr.toString() }
-}
-let extraEnv: Record<string, string> = {}
-
-const read = (root: string, file: string) => readFileSync(join(root, file), "utf8")
-const list = (folder: string) => readdirSync(folder).sort()
-
-const config = `
-import { defineConfig } from "TUIBOOK"
-export let theme = "unset"
-export default defineConfig({
-	stories: "src/**/*.stories.tsx",
-	themes: ["dark", "light"],
-	size: { width: 30, height: 3 },
-	setup: (context) => { theme = context.theme ?? "none" },
-})
-`
 const greeting = `
 /** @jsxImportSource @opentui/react */
 import { useEffect, useState } from "react"
@@ -87,17 +32,19 @@ export const notAStory = 42
 `
 
 describe("tuibook capture", () => {
-	test("draws each story, runs setup and play, and saves <id>.svg and <id>.txt", () => {
+	test("draws each story, runs setup and play, and saves <id>.svg, <id>.txt and the page", () => {
 		const root = project({ "stories.config.tsx": config, "src/greeting.stories.tsx": greeting })
 		const { code, out, err } = run(root, "capture")
 		expect(err).toBe("")
 		expect(code).toBe(0)
-		expect(out).toContain("Saved 2 stories in docs/stories.")
+		expect(out).toContain("Saved 2 stories and 1 docs page in docs/stories.")
 		expect(list(join(root, "docs/stories"))).toEqual([
 			"greeting--plain.svg",
 			"greeting--plain.txt",
 			"greeting--typed.svg",
 			"greeting--typed.txt",
+			"greeting.md",
+			"stories.json",
 		])
 		expect(read(root, "docs/stories/greeting--plain.txt")).toBe(
 			"Hello <Ada> & 中文 😀 in dark\n\n\n",
@@ -116,12 +63,13 @@ describe("tuibook capture", () => {
 		const root = project({ "stories.config.tsx": config, "src/greeting.stories.tsx": greeting })
 		expect(run(root, "capture").code).toBe(0)
 		const first = list(join(root, "docs/stories")).map((file) => read(root, `docs/stories/${file}`))
-		extraEnv = { TERM: "xterm-kitty", TMUX: "/tmp/tmux", SSH_CONNECTION: "1 2 3 4", COLUMNS: "200" }
-		try {
-			expect(run(root, "capture").code).toBe(0)
-		} finally {
-			extraEnv = {}
+		const machine = {
+			TERM: "xterm-kitty",
+			TMUX: "/tmp/tmux",
+			SSH_CONNECTION: "1 2 3 4",
+			COLUMNS: "200",
 		}
+		expect(runWith(machine, root, "capture").code).toBe(0)
 		const second = list(join(root, "docs/stories")).map((file) =>
 			read(root, `docs/stories/${file}`),
 		)
@@ -170,7 +118,8 @@ export const Timer = config.meta({ component: ThrowsInTimer }).story({
 			"FAIL an error thrown outside any story's drawing, while src/broken.stories.tsx, export Timer ran; it may come from an earlier story:\nError: timer threw",
 		)
 		expect(err).toContain("FAIL src/unloadable.stories.tsx didn't load:\nError: the file broke")
-		expect(out).toContain("Saved 3 stories in docs/stories; 4 failed.")
+		// A run with a failure writes no docs page.
+		expect(out).toContain("Saved 3 stories and 0 docs pages in docs/stories; 4 failed.")
 		expect(list(join(root, "docs/stories"))).toEqual([
 			"broken--timer.svg",
 			"broken--timer.txt",
@@ -178,6 +127,7 @@ export const Timer = config.meta({ component: ThrowsInTimer }).story({
 			"greeting--plain.txt",
 			"greeting--typed.svg",
 			"greeting--typed.txt",
+			"stories.json",
 		])
 	})
 
@@ -198,6 +148,39 @@ export const Plain = config.meta({ title: "Same", render: () => <text>same</text
 			'tuibook capture: two stories have the id "same--plain": src/a.stories.tsx, export Plain and src/b.stories.tsx, export Plain',
 		)
 		expect(() => readdirSync(join(root, "docs/stories"))).toThrow()
+	})
+
+	test("a story whose title or name can't name a file fails, saying what to change", () => {
+		const root = project({
+			"stories.config.tsx": config,
+			"src/names.stories.tsx": `
+/** @jsxImportSource @opentui/react */
+import config from "../stories.config.tsx"
+const render = () => <text>x</text>
+export const Turkish = config.meta({ title: "İstanbul İzmir", render }).story({ name: "Plain" })
+export const Signs = config.meta({ title: "!!!", render }).story({ name: "?" })
+export const Fine = config.meta({ title: "Ankara", render }).story({ name: "Plain" })
+export const Bangs = config.meta({ title: "!!", render }).story({ name: "Plain" })
+export const Dots = config.meta({ title: "..", render }).story({ name: "Plain" })
+`,
+		})
+		const { code, out, err } = run(root, "capture")
+		expect(code).toBe(1)
+		expect(err).toContain(
+			'FAIL src/names.stories.tsx, export Turkish:\nError: tuibook: the story\'s title "İstanbul İzmir" can\'t name a file. File names use the title\'s words in lower case, joined by dashes, which gives "i\u0307stanbul-i\u0307zmir", and U+0307 in that isn\'t a letter or a digit. Change the title to leave out "İ".',
+		)
+		expect(err).toContain(
+			"FAIL src/names.stories.tsx, export Signs:\nError: tuibook: the story's title \"!!!\" has no letter or digit, so it can't name a file. Give the title a letter or a digit. The story's name \"?\" has no letter or digit, so it can't name a file. Give the name a letter or a digit.",
+		)
+		// Their ids, "--plain", are the same, but each is told what to change.
+		for (const [exportName, title] of [
+			["Bangs", "!!"],
+			["Dots", ".."],
+		])
+			expect(err).toContain(
+				`FAIL src/names.stories.tsx, export ${exportName}:\nError: tuibook: the story's title "${title}" has no letter or digit`,
+			)
+		expect(out).toContain("Saved 1 story and 0 docs pages in docs/stories; 4 failed.")
 	})
 
 	test("--theme draws every story in another theme of the config", () => {
@@ -308,26 +291,38 @@ describe("captureStory", () => {
 			.story({ name: "..\\..\\x/<y>" })
 		const { context } = await captureStory(story)
 		expect(context.id).toBe("etc-passwd--x-y")
-		expect(outputPath("/out", context.id, "svg")).toBe("/out/etc-passwd--x-y.svg")
+		expect(outputPath("/out", `${context.id}.svg`)).toBe("/out/etc-passwd--x-y.svg")
 	})
 
-	test("outputPath refuses any id that could name another file", () => {
-		expect(outputPath("/out/stories", "dialog--title-in-border", "txt")).toBe(
+	test("outputPath refuses any name that capture can't have made", () => {
+		expect(outputPath("/out/stories", "dialog--title-in-border.txt")).toBe(
 			"/out/stories/dialog--title-in-border.txt",
 		)
-		expect(outputPath("/out", "über-uns--ç1", "svg")).toBe("/out/über-uns--ç1.svg")
-		for (const id of [
-			"../x--y",
-			"a/b--c",
-			"a--b/../../c",
-			"--x",
-			"x--",
-			"--",
+		expect(outputPath("/out", "über-uns--ç1.svg")).toBe("/out/über-uns--ç1.svg")
+		expect(outputPath("/out", "über-uns.md")).toBe("/out/über-uns.md")
+		for (const name of [
+			"../x--y.svg",
+			"a/b--c.svg",
+			"a--b/../../c.svg",
+			"--x.svg",
+			"x--.svg",
+			"--.svg",
+			".svg",
 			"",
-			"a--b\u0000",
-			".a--b",
-			"a--b.svg",
+			"a--b\u0000.svg",
+			".a--b.svg",
+			"a--b.svg.svg",
+			"a--b",
+			"a--b.md",
+			"a.svg",
+			"../a.md",
+			"a/b.md",
+			".md",
+			"stories.json",
+			"a--b.png",
+			"README.md",
+			"Dialog--Plain.svg",
 		])
-			expect(() => outputPath("/out", id, "svg")).toThrow("can't name a file")
+			expect(() => outputPath("/out", name)).toThrow("can't name a file")
 	})
 })
