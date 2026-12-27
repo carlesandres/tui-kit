@@ -118,8 +118,8 @@ export const Timer = config.meta({ component: ThrowsInTimer }).story({
 			"FAIL an error thrown outside any story's drawing, while src/broken.stories.tsx, export Timer ran; it may come from an earlier story:\nError: timer threw",
 		)
 		expect(err).toContain("FAIL src/unloadable.stories.tsx didn't load:\nError: the file broke")
-		// broken.md is left out, since a story in its file failed.
-		expect(out).toContain("Saved 3 stories and 1 docs page in docs/stories; 4 failed.")
+		// A run with a failure writes no docs page.
+		expect(out).toContain("Saved 3 stories and 0 docs pages in docs/stories; 4 failed.")
 		expect(list(join(root, "docs/stories"))).toEqual([
 			"broken--timer.svg",
 			"broken--timer.txt",
@@ -127,7 +127,6 @@ export const Timer = config.meta({ component: ThrowsInTimer }).story({
 			"greeting--plain.txt",
 			"greeting--typed.svg",
 			"greeting--typed.txt",
-			"greeting.md",
 			"stories.json",
 		])
 	})

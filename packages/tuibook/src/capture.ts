@@ -240,9 +240,7 @@ export const capture = async ({
 			}
 			reportedOutside = outside.length
 		}
-		const done: (Captured & { readonly file: string; readonly description?: string })[] = []
-		// Story files that didn't load or had a story fail: their old docs pages stay as they are.
-		const failedFiles = new Set<string>()
+		const done: (Captured & { readonly description?: string })[] = []
 		const seen = new Map<string, string>()
 		const docsPageTitles = new Map<string, { readonly title: string; readonly where: string }>()
 		for (const file of files) {
@@ -252,7 +250,6 @@ export const capture = async ({
 				exports = await import(pathToFileURL(path).href)
 			} catch (error) {
 				failed++
-				failedFiles.add(path)
 				logError(`FAIL ${shown(path)} didn't load:\n${describeError(error)}`)
 				continue
 			}
@@ -284,14 +281,12 @@ export const capture = async ({
 					if (other === undefined) docsPageTitles.set(sameFileKey(page), { title, where })
 					done.push({
 						...captured,
-						file: path,
 						...(story.description === undefined ? {} : { description: story.description }),
 					})
 					log(`ok   ${id}`)
 				} catch (error) {
 					if (error instanceof CaptureError) throw error
 					failed++
-					failedFiles.add(path)
 					logError(`FAIL ${where}:\n${describeError(error)}`)
 				} finally {
 					reportOutside(`while ${where} ran`)
@@ -300,21 +295,23 @@ export const capture = async ({
 		}
 		reportOutside("after the last story")
 
-		const pages = new Map<string, { title: string; files: Set<string>; stories: DocsPageStory[] }>()
-		for (const { context, file, description } of done) {
-			const name = docsPageName(context.id)
-			const page = pages.get(name) ?? { title: context.title, files: new Set(), stories: [] }
-			page.files.add(file)
-			page.stories.push({ id: context.id, name: context.name, description })
-			pages.set(name, page)
-		}
 		const made = new Map<string, string>()
 		for (const { context, svg, text } of done) {
 			made.set(`${context.id}.svg`, svg)
 			made.set(`${context.id}.txt`, text)
 		}
-		for (const [name, { title, files: from, stories }] of pages)
-			if (![...from].some((file) => failedFiles.has(file))) made.set(name, docsPage(title, stories))
+		// A failed story's place on its page is unknown, so a run with a failure writes no page and
+		// leaves the old ones as they are.
+		if (failed === 0) {
+			const pages = new Map<string, { title: string; stories: DocsPageStory[] }>()
+			for (const { context, description } of done) {
+				const name = docsPageName(context.id)
+				const page = pages.get(name) ?? { title: context.title, stories: [] }
+				page.stories.push({ id: context.id, name: context.name, description })
+				pages.set(name, page)
+			}
+			for (const [name, { title, stories }] of pages) made.set(name, docsPage(title, stories))
+		}
 		const plan = planOutput(output, made, failed > 0)
 		const record = join(output, recordName)
 		if (plan.brokenRecord)

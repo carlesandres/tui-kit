@@ -176,7 +176,7 @@ describe("deleting the files of removed stories", () => {
 		const failing = run(root, "capture")
 		expect(failing.code).toBe(1)
 		expect(failing.out).toContain(
-			"Kept 3 old files that this run didn't make, because a story failed; a run with none failing deletes them.",
+			"Kept 4 old files that this run didn't make, because a story failed; a run with none failing deletes them.",
 		)
 		expect(list(output(root))).toContain("hints--short.svg")
 		expect(list(output(root))).toContain("hints.md")
@@ -186,12 +186,27 @@ describe("deleting the files of removed stories", () => {
 		expect(list(output(root))).not.toContain("hints.md")
 	})
 
+	test("a page shared with a file that doesn't load stays as it was", () => {
+		const root = project({
+			"stories.config.tsx": config,
+			"src/dialog.stories.tsx": dialog,
+			"src/more.stories.tsx": dialog
+				.replace("export const Plain = meta.story()", "")
+				.replace("export const Long", "export const Wide"),
+		})
+		expect(run(root, "capture").code).toBe(0)
+		const page = read(root, "docs/stories/dialog.md")
+		writeFileSync(join(root, "src/more.stories.tsx"), "throw new Error('the file broke')")
+		expect(run(root, "capture").code).toBe(1)
+		expect(read(root, "docs/stories/dialog.md")).toBe(page)
+	})
+
 	test("a story file that doesn't load keeps its old files too", () => {
 		const root = captured()
 		writeFileSync(join(root, "src/hints.stories.tsx"), "throw new Error('the file broke')")
 		const { code, out } = run(root, "capture")
 		expect(code).toBe(1)
-		expect(out).toContain("Kept 3 old files")
+		expect(out).toContain("Kept 4 old files")
 		expect(list(output(root))).toContain("hints--short.txt")
 	})
 
@@ -326,7 +341,7 @@ describe("capture --check", () => {
 		expect(code).toBe(1)
 		expect(err).toContain("FAIL src/hints.stories.tsx, export Short:\nError: drawing broke")
 		expect(err).not.toContain("left-over")
-		expect(out).toContain("All 6 files in docs/stories match the stories, but 1 failed.")
+		expect(out).toContain("All 5 files in docs/stories match the stories, but 1 failed.")
 	})
 
 	test("--theme is checked against pictures made with the same --theme", () => {

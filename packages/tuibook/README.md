@@ -143,14 +143,14 @@ bunx tuibook capture --check                   # write nothing; exit with 1 if a
 ### Deleting the files of removed stories
 
 - Each run writes `stories.json` in the output folder, the list of the files it saved there. The next run deletes each file on that list that it no longer makes, such as those of a removed or renamed story, and no other file. Commit `stories.json` with the pictures.
-- If a story fails, or a story file doesn't load, the run deletes nothing: the story's old files must not go as if it had been removed. `stories.json` then keeps listing the old files, so a later run with none failing deletes those that are gone. The docs pages of a story file with a failure stay as they were.
-- Anyone can edit `stories.json`, so it is read with care: a name on it counts only if capture could have written it (`<id>.svg`, `<id>.txt` or `<title>.md`, in lower case, with no folder), and is deleted only if it is a plain file with exactly that name directly in the output folder, not a link or a folder. A `stories.json` that is broken, or is a link or a folder, deletes nothing and is replaced; the run says so, and still exits with 0 if nothing else went wrong.
+- If a story fails, or a story file doesn't load, the run deletes nothing: the story's old files must not go as if it had been removed. `stories.json` then keeps listing the old files, so a later run with none failing deletes those that are gone. Such a run also writes no docs page, since it can't tell where a failed story's section would go, and the old pages stay as they were.
+- Anyone can edit `stories.json`, so it is read with care: a name on it counts only if capture could have written it (`<id>.svg`, `<id>.txt` or `<title>.md`, in lower case, with no folder), and is deleted only if it is a plain file with exactly that name directly in the output folder, not a link or a folder. A `stories.json` that is broken, a link or a folder is not read and deletes nothing, and the run says so. A broken one or a link is replaced, and the run still exits with 0 if nothing else went wrong; a folder there makes saving the record fail, with exit 1.
 - Keep only tuibook's files in the output folder: a run writes over a file of yours that has a name it makes, such as `notes.md` for the title "Notes", or `README.md` for "Readme" on macOS, where file names ignore case.
 
 ### Checking that the files are up to date
 
 - `--check` draws every story as a run does, then writes and deletes nothing. It lists each file a run would change, `changed` (different, or a link or folder in its place), `missing` or `left-over` (one a run would delete), `stories.json` included, and exits with 1 if there is any. Run it in CI, so a pull request whose pictures don't match its code fails.
-- A failing story makes it exit with 1 too. As a run with a failing story deletes nothing, it then lists no left-over files, and doesn't compare the docs pages of that story file.
+- A failing story makes it exit with 1 too. As a run with a failing story deletes nothing, it then lists no left-over files, and doesn't compare docs pages.
 - The same code gives the same bytes on any machine, so files made on a laptop pass `--check` in CI. tuibook's own tests check a set of files committed in `test/committed/` on each CI run.
 - `--theme` changes only how the stories are drawn: a run with it saves, records and deletes as any run does. So `--check` passes only with the `--theme` the files were made with; check with the same options you capture with.
 

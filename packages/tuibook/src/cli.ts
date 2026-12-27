@@ -16,7 +16,7 @@ are gone.
   --config <file>  the config file; stories.config.tsx or stories.config.ts here when missing
   --theme <name>   draw every story in this theme of the config, instead of its own
   --check          write and delete nothing; list each file a run would change, and exit with 1
-                   if there is one
+                   if a file differs or a story fails
   --help           show this help`
 
 const parse = () => {
