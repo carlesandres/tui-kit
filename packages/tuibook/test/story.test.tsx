@@ -387,6 +387,13 @@ describe("press, type and text", () => {
 	test("press refuses a key name OpenTUI doesn't have", async () => {
 		await using screen = await renderStory(config.meta({ component: Keys }).story())
 		await expect(screen.press("esc")).rejects.toThrow('press() has no key named "esc"')
+		await expect(screen.press("enter")).rejects.toThrow('press() has no key named "enter"')
+	})
+
+	test("type sends a character made of two UTF-16 units as one key", async () => {
+		await using screen = await renderStory(config.meta({ component: Keys }).story())
+		await screen.type("é😀")
+		expect(screen.text().split("\n")[0]).toBe("keys: é 😀")
 	})
 
 	test("renderStory returns OpenTUI's test tools, and await using destroys the renderer", async () => {

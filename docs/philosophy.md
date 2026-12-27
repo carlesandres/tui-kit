@@ -124,6 +124,8 @@ The third is reliable on 0.9.17: it uses only OpenTUI's public interface (`keyIn
 
 **Why:** OpenTUI's React renderer catches drawing errors itself and draws them as red text, so a test would pass on a broken story.
 
+**What it doesn't:** OpenTUI also catches an error thrown inside a key handler and only logs it, outside React, so `press` resolves as if nothing broke.
+
 ## A key press waits for the key
 
 **Choice:** `press` waits until OpenTUI has delivered the key to the story, then lets React finish and draws the screen. A key that never arrives fails after a second.

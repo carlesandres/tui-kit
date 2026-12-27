@@ -29,7 +29,6 @@ export interface RenderedStory extends TestRendererSetup, PlayTools {
 const keys: Record<string, KeyInput> = {
 	escape: "ESCAPE",
 	return: "RETURN",
-	enter: "RETURN",
 	tab: "TAB",
 	backspace: "BACKSPACE",
 	delete: "DELETE",
@@ -74,7 +73,7 @@ export const renderStory = async <Props>(
 	}
 
 	const press = async (key: string, modifiers?: KeyModifiers) => {
-		const input = keys[key] ?? (key.length === 1 ? key : undefined)
+		const input = keys[key] ?? ([...key].length === 1 ? key : undefined)
 		if (input === undefined) throw new Error(`tuibook: press() has no key named "${key}"`)
 		const { keyInput } = setup.renderer
 		let listener: ((event: KeyEvent) => void) | undefined
