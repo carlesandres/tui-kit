@@ -1,10 +1,12 @@
 /**
  * A small app for looking at the dialog in a real terminal, with made-up content. It isn't shipped.
  *
- *   bun run dev/dialog-demo.tsx                      # nord, dark
- *   bun run dev/dialog-demo.tsx github light rename  # a theme and tone, with a dialog open
+ *   bun run dev/dialog-demo.tsx                             # nord, dark
+ *   bun run dev/dialog-demo.tsx github light rename         # a theme and tone, with a dialog open
+ *   bun run dev/dialog-demo.tsx nord dark pick border right # the title in the border, hints right
  *
- * Keys: r rename, d delete, t next theme, l light or dark, q or ctrl+c quit. In a dialog, Esc closes
+ * Keys: r rename, d delete, p pick an ingredient (a long list), b title in the border or inside,
+ * a hints right or left, t next theme, l light or dark, q or ctrl+c quit. In a dialog, Esc closes
  * it; the rename dialog keeps Esc while its field has text (ctrl+u clears it).
  */
 import { createCliRenderer } from "@opentui/core"
@@ -16,7 +18,7 @@ import { colors, dialogColors, setActiveTheme } from "../src/theme/colors.ts"
 import { getThemeDefinition, themeDefinitions } from "../src/theme/registry.ts"
 import type { Tone } from "../src/theme/types.ts"
 
-const [themeArg = "nord", toneArg = "dark", openArg] = process.argv.slice(2)
+const [themeArg = "nord", toneArg = "dark", openArg, ...flags] = process.argv.slice(2)
 const startTheme = getThemeDefinition(themeArg) ?? themeDefinitions[0]!
 const startTone: Tone = toneArg === "light" ? "light" : "dark"
 setActiveTheme(startTheme, startTone)
@@ -32,13 +34,57 @@ const recipes = [
 	"Slow-cooked bean chilli, freezer friendly",
 ]
 
-type Open = "none" | "rename" | "delete"
+const ingredients = [
+	"Anchovies",
+	"Basil",
+	"Bay leaves",
+	"Black beans",
+	"Butter",
+	"Capers",
+	"Cardamom",
+	"Chickpeas",
+	"Cinnamon",
+	"Coriander",
+	"Cumin",
+	"Dill",
+	"Fennel seeds",
+	"Garlic",
+	"Ginger",
+	"Honey",
+	"Leeks",
+	"Lemons",
+	"Lentils",
+	"Miso",
+	"Mustard",
+	"Nutmeg",
+	"Oats",
+	"Paprika",
+	"Parmesan",
+	"Rhubarb",
+	"Saffron",
+	"Sesame",
+	"Shallots",
+	"Thyme",
+]
 
-const Hint = ({ keys, action }: { keys: string; action: string }) => (
+type Open = "none" | "rename" | "delete" | "pick"
+const isOpen = (value: string | undefined): value is Open =>
+	value === "rename" || value === "delete" || value === "pick"
+
+/** Key hints, each a key and what it does, three spaces apart. */
+const Hints = ({ items }: { items: readonly (readonly [string, string])[] }) => (
 	<text wrapMode="none">
-		<span fg={dialogColors().text.base}>{keys}</span>
-		<span fg={dialogColors().text.muted}>{` ${action}   `}</span>
+		{items.map(([keys, action], at) => (
+			<span key={keys}>
+				<span fg={dialogColors().text.base}>{`${at > 0 ? "   " : ""}${keys}`}</span>
+				<span fg={dialogColors().text.muted}>{` ${action}`}</span>
+			</span>
+		))}
 	</text>
+)
+
+const Line = ({ side }: { side: "top" | "bottom" }) => (
+	<box border={[side]} borderStyle="single" borderColor={colors.border.base} height={1} />
 )
 
 const App = () => {
@@ -47,11 +93,18 @@ const App = () => {
 	const [themeIndex, setThemeIndex] = useState(themeDefinitions.indexOf(startTheme))
 	const [tone, setTone] = useState<Tone>(startTone)
 	const [selected, setSelected] = useState(2)
-	const [open, setOpen] = useState<Open>(
-		openArg === "rename" || openArg === "delete" ? openArg : "none",
+	const [open, setOpen] = useState<Open>(isOpen(openArg) ? openArg : "none")
+	const [titlePosition, setTitlePosition] = useState<"inside" | "border">(
+		flags.includes("border") ? "border" : "inside",
 	)
+	const [hintsAlignment, setHintsAlignment] = useState<"left" | "right">(
+		flags.includes("right") ? "right" : "left",
+	)
+	const [picked, setPicked] = useState(0)
 	const [name, setName] = useState(openArg === "rename" ? recipes[2]! : "")
-	const [notice, setNotice] = useState("r rename  d delete  t theme  l light/dark  q quit")
+	const [notice, setNotice] = useState(
+		"r rename  d delete  p pick  b title  a hints  t theme  l light/dark  q quit",
+	)
 
 	const theme = themeDefinitions[themeIndex]!
 	setActiveTheme(theme, tone)
@@ -69,7 +122,11 @@ const App = () => {
 			setName(recipes[selected]!)
 			setOpen("rename")
 		} else if (key.name === "d") setOpen("delete")
+		else if (key.name === "p") setOpen("pick")
+		else if (key.name === "b") setTitlePosition((now) => (now === "inside" ? "border" : "inside"))
+		else if (key.name === "a") setHintsAlignment((now) => (now === "left" ? "right" : "left"))
 	})
+	const options = { titlePosition, hintsAlignment }
 
 	const dialogWidth = Math.max(24, Math.min(64, width - 6))
 	const recipe = recipes[selected]!
@@ -78,6 +135,7 @@ const App = () => {
 			<text fg={colors.text.base} wrapMode="none">
 				{truncateText(`Recipes · ${theme.name} (${tone})`, width)}
 			</text>
+			<Line side="bottom" />
 			<box flexGrow={1} flexDirection="column" paddingTop={1}>
 				{recipes.map((title, at) => (
 					<text
@@ -90,6 +148,7 @@ const App = () => {
 					</text>
 				))}
 			</box>
+			<Line side="top" />
 			<text fg={colors.text.muted} wrapMode="none">
 				{truncateText(notice, width)}
 			</text>
@@ -98,11 +157,14 @@ const App = () => {
 					title="Rename recipe"
 					detail={recipe}
 					width={dialogWidth}
+					{...options}
 					hints={
-						<>
-							<Hint keys="enter" action="rename" />
-							<Hint keys="esc" action="cancel" />
-						</>
+						<Hints
+							items={[
+								["enter", "rename"],
+								["esc", "cancel"],
+							]}
+						/>
 					}
 					onClose={() => setOpen("none")}
 					onKey={(key) => {
@@ -137,11 +199,14 @@ const App = () => {
 					title="Delete recipe?"
 					width={dialogWidth}
 					height={Math.min(9, height)}
+					{...options}
 					hints={
-						<>
-							<Hint keys="y" action="delete" />
-							<Hint keys="esc" action="keep" />
-						</>
+						<Hints
+							items={[
+								["y", "delete"],
+								["esc", "keep"],
+							]}
+						/>
 					}
 					onClose={() => setOpen("none")}
 					onKey={(key) => {
@@ -155,6 +220,50 @@ const App = () => {
 						{truncateText(recipe, dialogWidth - 6)}
 					</text>
 					<text fg={dialogColors().text.muted}>It goes to the bin.</text>
+				</Dialog>
+			)}
+			{open === "pick" && (
+				<Dialog
+					title="Add an ingredient"
+					detail={recipe}
+					width={dialogWidth}
+					{...options}
+					hints={
+						<Hints
+							items={[
+								// On a narrow dialog, the three don't fit.
+								...(dialogWidth >= 40 ? [["↑↓", "move"] as const] : []),
+								["enter", "add"],
+								["esc", "close"],
+							]}
+						/>
+					}
+					onClose={() => setOpen("none")}
+					onKey={(key) => {
+						if (key.name === "down" || key.name === "j")
+							setPicked((at) => Math.min(ingredients.length - 1, at + 1))
+						else if (key.name === "up" || key.name === "k") setPicked((at) => Math.max(0, at - 1))
+						else if (key.name === "return") {
+							setNotice(`Added ${ingredients[picked]} to ${recipe}`)
+							setOpen("none")
+						}
+					}}
+				>
+					{/* Scrolling is not part of the dialog yet: rows past the bottom are cut. */}
+					{ingredients.map((ingredient, at) => (
+						<text
+							key={ingredient}
+							wrapMode="none"
+							fg={dialogColors().text.action.primary[at === picked ? "focused" : "base"]}
+							bg={
+								at === picked
+									? dialogColors().background.action.primary.focused
+									: dialogColors().background.base
+							}
+						>
+							{truncateText(`${at === picked ? "▸ " : "  "}${ingredient}`, dialogWidth - 6)}
+						</text>
+					))}
 				</Dialog>
 			)}
 		</box>

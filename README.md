@@ -35,13 +35,13 @@ To move to a new release of `@opencode/theme`, change its version in `packages/t
 
 ## Dialog
 
-`packages/tui-kit/src/dialog/` is the dialog, a React component for `@opentui/react`, which both apps use. It draws a window over the page, with the page dimmed behind it: house's look outside, folio's inside (the title inside the frame with an optional detail, a rule, the content, a rule, and a row for key hints). Its colours are the theme's dialog tokens, `dialogColors()`; the dimming is the page's own background, partly see-through, because V2 has no token for it.
+`packages/tui-kit/src/dialog/` is the dialog, a React component for `@opentui/react`, which both apps use. It draws a window over the page, with the page dimmed behind it: house's look outside, folio's inside (the title inside the frame with an optional detail, a rule, the content, a rule, and a row for key hints). An app can set the title into the top border instead, as house's command palette does, and put the hints on the right. The frame stays 2 rows, or the app's `marginY`, clear of the terminal's top and bottom edges, and cuts content that doesn't fit. Its colours are the theme's dialog tokens, `dialogColors()`; the dimming is the page's own background, partly see-through, because V2 has no token for it.
 
-- `Dialog.tsx` is the look. `test/dialog-look.test.tsx` checks it at 80x24 against a text snapshot, its colours token by token, a theme change while it is open, and narrow and wide terminals.
+- `Dialog.tsx` is the look. `test/dialog-look.test.tsx` checks it at 80x24 against a text snapshot, its colours token by token, a theme change while it is open, and narrow and wide terminals. `test/dialog-options.test.tsx` checks the title in the border and the hints on the right, and `test/dialog-height.test.tsx` the height limit, with short and long content, a resize and a very short terminal.
 - `dialog-keys.ts` keeps keys away from the screen behind: while a dialog is open, keys go to the app's `onKey`, then to Esc, which closes it by default, then to the element focused inside it, and never to the app's other key handlers. ctrl+c is left alone. Why, and what it doesn't cover, is in `docs/philosophy.md`. `test/dialog-keys.test.tsx` covers each case, with a screen behind that handles keys itself.
 - `src/text/truncate-text.ts` is `truncateText`, which shortens text to a number of terminal cells, counting wide characters and emoji as OpenTUI draws them. The dialog shortens its title and detail with it, and apps use it for their own text.
 
-`bun run --cwd packages/tui-kit dev/dialog-demo.tsx [theme] [tone] [rename|delete]` opens a small app with made-up content, for looking at the dialog in a real terminal. It isn't shipped.
+`bun run --cwd packages/tui-kit dev/dialog-demo.tsx [theme] [tone] [rename|delete|pick] [border] [right]` opens a small app with made-up content, for looking at the dialog in a real terminal. It isn't shipped.
 
 ## How the apps get the kit
 

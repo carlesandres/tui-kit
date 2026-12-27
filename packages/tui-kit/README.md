@@ -55,7 +55,7 @@ const dialog = dialogColors().background.base // opaque, even where the page is 
 
 ## Show a dialog
 
-Render `Dialog` as a child of the box that fills the terminal, while it is open. It centres itself and dims the page behind it.
+Render `Dialog` as a child of the box that fills the terminal, while it is open. It centres itself, dims the page behind it, and stays 2 rows clear of the terminal's top and bottom edges.
 
 ```tsx
 import { Dialog, dialogColors, truncateText } from "@carlesandres/tui-kit"
@@ -82,6 +82,9 @@ const width = Math.min(64, terminalWidth - 4) // border included; the content is
 ```
 
 - **Size**: `width` and the optional `height` are the frame's size in cells, border included. Without `height`, the frame is as tall as its content. The app chooses both from the terminal's size; the dialog shortens its title and detail to fit.
+- **Height limit**: whatever `height` or the content asks for, the frame leaves at least `marginY` rows (2 by default) free above and below it, counted from the terminal's edges, and follows a resize. With a one-row header and footer, each with a line beside the page, no border of the dialog then sits on their rows. Content that doesn't fit is cut at the bottom of the frame, and the title and hints stay. On a terminal too short for the margin, the margin gives way first: the title, the hints and one row of content stay. The content doesn't scroll yet.
+- **Title**: `titlePosition="inside"` (the default) puts the title and detail on their own row inside the frame, over a rule. `titlePosition="border"` sets them into the top border line instead, with no title row and no rule, two rows shorter. Either way they are shortened to stay inside the corners.
+- **Hints**: `hintsAlignment="right"` puts the hints at the right of their row; `"left"` is the default.
 - **Esc** calls `onClose`. Pass `closeOnEscape={false}` to switch that off, or call `key.preventDefault()` in `onKey` to decide for each press, for example to keep a form with unsaved text open.
 - **Keys**: while a dialog is open, every key except ctrl+c goes to its `onKey`, then to Esc, then to the element focused inside it, such as an input or a textarea. Your app's other key handlers (`useKeyboard`) and anything focused behind the dialog get none of them, so its keys live in `onKey`. `key.preventDefault()` there keeps a key from the focused element. A dialog opened over another takes the keys until it closes.
 - **ctrl+c** is left alone: your app's handlers and OpenTUI's `exitOnCtrlC` get it as if no dialog were open, and `onKey` doesn't.

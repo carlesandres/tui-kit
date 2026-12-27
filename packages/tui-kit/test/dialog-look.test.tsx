@@ -1,53 +1,14 @@
 import { type RGBA, TextAttributes } from "@opentui/core"
 import { describe, expect, test } from "bun:test"
 import { useState } from "react"
-import { Dialog } from "../src/dialog/Dialog.tsx"
 import { getThemeDefinition } from "../src/theme/registry.ts"
 import { colors, dialogColors, setActiveTheme } from "../src/theme/colors.ts"
 import type { Tone } from "../src/theme/types.ts"
-import { cellAt, render, rows, type Screen, update } from "./render.tsx"
+import { corner, frameRows, Page } from "./dialog-page.tsx"
+import { cellAt, render, update } from "./render.tsx"
 
 const useTheme = (id: string, tone: Tone) => setActiveTheme(getThemeDefinition(id)!, tone)
 useTheme("nord", "dark")
-
-const BEHIND = "The page behind the dialog, with words on every row. "
-
-/** A page of text, with a dialog over it, as an app draws one. */
-const Page = ({ width = 40, height }: { width?: number; height?: number }) => (
-	<box width="100%" height="100%" backgroundColor={colors.background.base}>
-		{Array.from({ length: 30 }, (_, row) => (
-			<text key={row} fg={colors.text.base} wrapMode="none">
-				{BEHIND.repeat(4)}
-			</text>
-		))}
-		<Dialog
-			title="Rename"
-			detail="notes/2026/weekly-review.md"
-			width={width}
-			{...(height === undefined ? {} : { height })}
-			hints={<text fg={dialogColors().text.muted}>{"enter rename  esc cancel"}</text>}
-			onClose={() => {}}
-		>
-			<text fg={dialogColors().text.base}>New name</text>
-		</Dialog>
-	</box>
-)
-
-/** The frame's rows, from its top border to its bottom one. */
-const frameRows = (screen: Screen) => {
-	const all = rows(screen)
-	const top = all.findIndex((row) => row.includes("┌"))
-	const bottom = all.findIndex((row) => row.includes("└"))
-	const [left, right] = [all[top]!.indexOf("┌"), all[top]!.indexOf("┐")]
-	return all.slice(top, bottom + 1).map((row) => row.slice(left, right + 1))
-}
-
-/** Where the frame's top-left corner is. */
-const corner = (screen: Screen) => {
-	const all = rows(screen)
-	const y = all.findIndex((row) => row.includes("┌"))
-	return { x: all[y]!.indexOf("┌"), y }
-}
 
 const same = (a: RGBA, b: RGBA) => expect(a.toInts()).toEqual(b.toInts())
 

@@ -68,6 +68,18 @@ The third is reliable on 0.9.17: it uses only OpenTUI's public interface (`keyIn
 
 **What it doesn't:** pasted text is not a key, so the app's `usePaste` handlers still get it, as does the focused element; key releases (`keyrelease`) are not stopped; mouse clicks and scrolling are not part of it; OpenTUI's debug console, when focused, gets no keys either. Each app moves its dialog keys from its own handler into the dialog's `onKey`. A listener added with `prependListener` after the dialog opened would run before it. The focused element's `onKeyDown` and `handleKeyPress` are called by the dialog rather than by OpenTUI, so if a later OpenTUI does more than those two for a focused element, the dialog's tests are where it shows.
 
+## A dialog stays clear of the header and footer
+
+**Choice:** a dialog is never taller than the terminal less 2 rows above and 2 below, whether its height comes from the app or from its content, and it follows a resize. An app can change the 2 with `marginY`. Content that doesn't fit is cut inside the frame; the title and hints stay. On a terminal too short for the margin, the margin gives way before the title, the hints or one row of content. Scrolling and the rest of the small-terminal behaviour come in TUI-28.
+
+**Why:** house's command palette grew until its top and bottom borders sat on the rows of the line under the header and the line above the footer, which looks like one broken box. Counting from the terminal's edges, not from each app's header, keeps the dialog independent of the app's layout: 2 rows clear a one-row header or footer and the line beside it.
+
+## Layout options on the dialog
+
+**Choice:** an app chooses where a dialog's title sits (`titlePosition`: inside the frame, the default, or in the top border, as house's command palette has it) and which side its hints sit on (`hintsAlignment`: left, the default, or right). Colours, the border, the dim layer and everything else stay the kit's.
+
+**Why:** both are layout, not colour: house's palette has its title in the border, and other dialogs read better with it inside. The names follow OpenTUI's own `titleAlignment` and `marginY` on a box. A variant is still the way to change a dialog's colours.
+
 ## Text widths as OpenTUI draws them
 
 **Choice:** `truncateText` measures text with Bun's `Bun.stringWidth`, not the `string-width` package.

@@ -1,0 +1,29 @@
+// Bun Snapshot v1, https://bun.sh/docs/test/snapshots
+
+exports[`the title in the top border sets the title and detail into the border, with no title row or rule under it 1`] = `
+"The page behind the dialog, with words on every row. The page behind the dialog,
+The page behind the dialog, with words on every row. The page behind the dialog,
+The page behind the dialog, with words on every row. The page behind the dialog,
+The page behind the dialog, with words on every row. The page behind the dialog,
+The page behind the dialog, with words on every row. The page behind the dialog,
+The page behind the dialog, with words on every row. The page behind the dialog,
+The page behind the dialog, with words on every row. The page behind the dialog,
+The page behind the dialog, with words on every row. The page behind the dialog,
+The page behind the dialog, with words on every row. The page behind the dialog,
+The page behind the dialog, with words on every row. The page behind the dialog,
+The page behind the ┌─ Rename · notes/2026/weekly-review… ─┐e behind the dialog,
+The page behind the │  New name                            │e behind the dialog,
+The page behind the │  ──────────────────────────────────  │e behind the dialog,
+The page behind the │  enter rename  esc cancel            │e behind the dialog,
+The page behind the └──────────────────────────────────────┘e behind the dialog,
+The page behind the dialog, with words on every row. The page behind the dialog,
+The page behind the dialog, with words on every row. The page behind the dialog,
+The page behind the dialog, with words on every row. The page behind the dialog,
+The page behind the dialog, with words on every row. The page behind the dialog,
+The page behind the dialog, with words on every row. The page behind the dialog,
+The page behind the dialog, with words on every row. The page behind the dialog,
+The page behind the dialog, with words on every row. The page behind the dialog,
+The page behind the dialog, with words on every row. The page behind the dialog,
+The page behind the dialog, with words on every row. The page behind the dialog,
+"
+`;
