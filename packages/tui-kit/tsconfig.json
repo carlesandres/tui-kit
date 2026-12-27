@@ -1,8 +1,8 @@
 {
 	"extends": "../../tsconfig.base.json",
 	"compilerOptions": {
-		// Folio's settings add this to house's, so kit code compiles in both apps.
+		// Stricter than tsconfig.base.json: an unused parameter fails too.
 		"noUnusedParameters": true
 	},
-	"include": ["src/**/*.ts", "test/**/*.ts", "dev/**/*.ts"]
+	"include": ["src/**/*.ts", "src/**/*.tsx", "test/**/*.ts", "test/**/*.tsx", "dev/**/*.ts", "dev/**/*.tsx"]
 }

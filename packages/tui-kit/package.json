@@ -2,7 +2,7 @@
 	"name": "@carlesandres/tui-kit",
 	"version": "0.1.0",
 	"description": "Shared OpenTUI theme code and components for Bun terminal apps, coloured by opencode V2 themes",
-	"keywords": ["opentui", "tui", "terminal", "bun", "theme", "opencode"],
+	"keywords": ["opentui", "tui", "terminal", "bun", "theme", "opencode", "dialog", "react"],
 	"homepage": "https://github.com/carlesandres/tui-kit/tree/main/packages/tui-kit#readme",
 	"license": "MIT",
 	"repository": {
@@ -41,11 +41,16 @@
 		"@opencode/theme": "2.5.1"
 	},
 	"peerDependencies": {
-		"@opentui/core": "^0.9.17"
+		"@opentui/core": "^0.9.17",
+		"@opentui/react": "^0.9.17",
+		"react": "^19.2.0"
 	},
 	"devDependencies": {
 		"@opentui/core": "0.9.17",
+		"@opentui/react": "0.9.17",
+		"@types/react": "19.3.4",
 		"oxfmt": "0.83.0",
-		"oxlint": "1.98.0"
+		"oxlint": "1.98.0",
+		"react": "19.3.1"
 	}
 }

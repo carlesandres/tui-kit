@@ -29,11 +29,31 @@ _Avoid_: Build, bundle, dist
 The type declaration files (`.d.ts`) in the package, generated when it is packed, which apps type-check against instead of the kit's source.
 _Avoid_: Typings, declarations, build output
 
-**Copies**:
-The kit files house and folio hold until they install the package, made by each app's script from a pinned tui-kit commit and never edited by hand.
-_Avoid_: Vendored kit, fork
-
 ### Components
+
+**Dialog**:
+A window over the page, centred, with the page dimmed behind it, that takes the keys while it is open. It has a title, an optional detail, its content, and a hints row. The title sits inside the frame, on its own row over a rule, or in the frame's top border.
+_Avoid_: Modal, ModalFrame, popup, overlay
+
+**Detail**:
+The short text after a dialog's title, such as the name of the file it acts on, shortened to the room the title leaves.
+_Avoid_: Subtitle, title detail
+
+**Hints row**:
+The last row of a dialog, under a rule, for the keys it takes. The app fills it, and chooses whether it sits on the left or the right.
+_Avoid_: Footer, shortcut bar
+
+**Margin**:
+The rows a dialog leaves free above and below it, counted from the terminal's edges, so that its border never sits on the line under a header or above a footer. Content that doesn't fit inside is cut.
+_Avoid_: Padding, gap, inset
+
+**Dim layer**:
+The page's own background, partly see-through, drawn between the page and an open dialog.
+_Avoid_: Scrim, backdrop, overlay
+
+**Cell**:
+One character position on the terminal. Wide characters, such as Chinese or Japanese ones and most emoji, take two; `truncateText` measures text in cells.
+_Avoid_: Column, character (for widths)
 
 **Building block**:
 A text or area that takes its colours from the opencode V2 theme, which an app uses for its own content.
