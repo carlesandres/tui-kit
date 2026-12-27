@@ -67,6 +67,13 @@ export type Plan = {
 
 export const repositoryUrl = "git+https://github.com/carlesandres/tui-kit.git"
 
+/**
+ * The npm account that owns every package here. npm prints a lone maintainer's name as it is, and a
+ * list in another shape, so a package with any other owner, or more than one, doesn't match. Only a
+ * package's owners can change that list, unlike repository.url, which any publisher writes.
+ */
+export const npmOwner = "carlesandres"
+
 const stable = /^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$/
 const commit = /^[0-9a-f]{40}$/
 
@@ -170,9 +177,9 @@ const planPackage = (repo: Repo, sha: string, pkg: Releasable, result: Plan) => 
 	// npm answers E404 for an unknown package, and E404 or nothing for an unknown version.
 	const exists = repo.npmView(pkg.name, "name") !== undefined
 	// A name someone else took first: never publish to it or tag its versions as this repo's.
-	if (exists && repo.npmView(pkg.name, "repository.url") !== repositoryUrl) {
+	if (exists && repo.npmView(pkg.name, "maintainers.name") !== npmOwner) {
 		result.errors.push(
-			`${pkg.name} on npm is not this repo's package: its repository.url is not ${repositoryUrl}.`,
+			`${pkg.name} on npm is not this repo's package: its only owner is not ${npmOwner}.`,
 		)
 		return
 	}

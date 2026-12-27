@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test"
 import {
 	gitRepo,
 	manifestProblems,
+	npmOwner,
 	oneLine,
 	parseItems,
 	plan,
@@ -21,8 +22,8 @@ type Package = {
 	changelog?: string | undefined
 	/** Versions on npm; undefined means the package is not on npm at all. */
 	npm?: string[] | undefined
-	/** npm's repository.url for the package; this repo's by default. */
-	npmRepository?: string
+	/** npm's maintainers.name output for the package; the owner by default. */
+	npmOwners?: string
 	manifest?: Record<string, unknown>
 }
 
@@ -66,7 +67,7 @@ const repo = (
 			const versions = byName(name)?.npm
 			if (versions === undefined) return undefined
 			if (field === "name") return name
-			if (field === "repository.url") return byName(name)?.npmRepository ?? repositoryUrl
+			if (field === "maintainers.name") return byName(name)?.npmOwners ?? npmOwner
 			return version !== undefined && versions.includes(version) ? version : undefined
 		},
 	}
@@ -202,19 +203,20 @@ describe("plan", () => {
 		})
 	})
 
-	test("a name that someone else took on npm stops the release, and nothing is tagged", () => {
-		const taken = {
-			...bumped("0.1.0", ["0.1.0"]),
-			npmRepository: "git+https://github.com/someone/else.git",
+	test("a name that someone else owns on npm stops the release, and nothing is tagged", () => {
+		// npm's output for one other owner, and for two owners, one of them ours.
+		for (const npmOwners of [
+			"someone",
+			"maintainers[0].name = 'someone'\nmaintainers[1].name = 'carlesandres'",
+		]) {
+			const taken = { ...bumped("0.1.0", ["0.1.0"]), npmOwners }
+			const result = plan(repo(unchanged("0.2.0"), taken), sha)
+			expect(released(result)).toEqual({
+				pack: [],
+				release: [],
+				errors: [`tuibook on npm is not this repo's package: its only owner is not ${npmOwner}.`],
+			})
 		}
-		const result = plan(repo(unchanged("0.2.0"), taken), sha)
-		expect(released(result)).toEqual({
-			pack: [],
-			release: [],
-			errors: [
-				`tuibook on npm is not this repo's package: its repository.url is not ${repositoryUrl}.`,
-			],
-		})
 	})
 
 	test("a version that an earlier commit set and npm doesn't have stops the release", () => {
