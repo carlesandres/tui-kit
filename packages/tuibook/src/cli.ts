@@ -2,17 +2,21 @@
 /**
  * The `tuibook` command. For now its only subcommand is `capture`:
  *
- *   tuibook capture [--config <file>] [--theme <name>]
+ *   tuibook capture [--config <file>] [--theme <name>] [--check]
  */
 import { parseArgs } from "node:util"
 import { capture } from "./capture.ts"
 
-const usage = `Usage: tuibook capture [--config <file>] [--theme <name>]
+const usage = `Usage: tuibook capture [--config <file>] [--theme <name>] [--check]
 
-Draws every story and saves <id>.svg and <id>.txt of each in the config's output folder.
+Draws every story and saves <id>.svg and <id>.txt of each, and a docs page, <title>.md, for each
+component, in the config's output folder, and deletes the files it saved there for stories that
+are gone.
 
   --config <file>  the config file; stories.config.tsx or stories.config.ts here when missing
   --theme <name>   draw every story in this theme of the config, instead of its own
+  --check          write and delete nothing; list each file a run would change, and exit with 1
+                   if there is one
   --help           show this help`
 
 const parse = () => {
@@ -23,6 +27,7 @@ const parse = () => {
 			options: {
 				config: { type: "string" },
 				theme: { type: "string" },
+				check: { type: "boolean" },
 				help: { type: "boolean" },
 			},
 		})
@@ -49,5 +54,6 @@ process.exit(
 		cwd: process.cwd(),
 		...(values.config === undefined ? {} : { config: values.config }),
 		...(values.theme === undefined ? {} : { theme: values.theme }),
+		check: values.check === true,
 	}),
 )

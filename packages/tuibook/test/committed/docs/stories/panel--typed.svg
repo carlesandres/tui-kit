@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="140" viewBox="0 0 360 140" role="img">
+<title>Panel: Typed</title>
+<rect x="0" y="0" width="360" height="140" fill="#000000"/>
+<g shape-rendering="crispEdges">
+</g>
+<g shape-rendering="crispEdges">
+<rect x="5" y="10" width="15" height="1" fill="#ffffff"/>
+<rect x="5" y="10" width="1" height="41" fill="#ffffff"/>
+<rect x="60" y="10" width="296" height="1" fill="#ffffff"/>
+<rect x="355" y="10" width="1" height="41" fill="#ffffff"/>
+<rect x="5" y="50" width="351" height="1" fill="#ffffff"/>
+</g>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="16">
+<text x="20" y="15" textLength="40" lengthAdjust="spacingAndGlyphs" direction="ltr" unicode-bidi="bidi-override" fill="#ffffff">Type</text>
+<text x="10" y="35" textLength="20" lengthAdjust="spacingAndGlyphs" direction="ltr" unicode-bidi="bidi-override" fill="#ffffff">hi</text>
+<text x="40" y="35" textLength="50" lengthAdjust="spacingAndGlyphs" direction="ltr" unicode-bidi="bidi-override" fill="#ffffff">there</text>
+</g>
+</svg>

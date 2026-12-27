@@ -1,11 +1,22 @@
 /**
  * The capture command: finds the config, loads every story file it names, draws each story in
- * memory, and saves `<id>.svg` and `<id>.txt` of each in the config's output folder.
+ * memory, and saves `<id>.svg` and `<id>.txt` of each, and a docs page for each component, in the
+ * config's output folder, deleting the files of stories that are gone. With `check`, it only lists
+ * how the folder differs from that.
  */
-import { existsSync, mkdirSync, renameSync, rmSync, writeFileSync } from "node:fs"
+import { existsSync, mkdirSync, rmSync } from "node:fs"
 import { dirname, join, relative, resolve } from "node:path"
 import { pathToFileURL } from "node:url"
 import { openStory, type OpenedStory } from "./open-story.ts"
+import {
+	differences,
+	outputPath,
+	planOutput,
+	recordName,
+	sameFileKey,
+	writeReplacing,
+} from "./output.ts"
+import { type DocsPageStory, docsPage } from "./docs-page.ts"
 import type { StoryContext, Story } from "./story.ts"
 import { frameToSvg } from "./svg.ts"
 
@@ -57,25 +68,8 @@ export const findConfig = (cwd: string, given?: string): string => {
 	return join(cwd, found[0]!)
 }
 
-/** A story id is words of letters and digits joined by `-`, then `--`, then more such words. */
-const fileSafeId = /^[\p{L}\p{N}]+(?:-[\p{L}\p{N}]+)*--[\p{L}\p{N}]+(?:-[\p{L}\p{N}]+)*$/u
-
-/**
- * Where a story's picture goes: `<id>.<extension>` directly inside `folder`. It refuses an id that
- * could name anything else, so no title or name can write outside the folder.
- */
-export const outputPath = (folder: string, id: string, extension: "svg" | "txt"): string => {
-	if (!fileSafeId.test(id))
-		throw new Error(
-			`tuibook: the id "${id}" can't name a file: its title and its name each need a letter or a digit`,
-		)
-	const path = resolve(folder, `${id}.${extension}`)
-	if (dirname(path) !== resolve(folder)) throw new Error(`tuibook: the id "${id}" leaves ${folder}`)
-	return path
-}
-
-/** Two ids that a file system may treat as one file, such as the same letters composed another way. */
-const sameFileKey = (id: string) => id.normalize("NFC").toUpperCase().toLowerCase()
+/** A component's docs page: `dialog--title-in-border` is on `dialog.md`. */
+export const docsPageName = (id: string): string => `${id.slice(0, id.indexOf("--"))}.md`
 
 export interface Captured {
 	readonly context: StoryContext
@@ -140,17 +134,6 @@ export const captureStory = async <Props>(
 	return captured
 }
 
-/** Writes `text` to `path` through a new file beside it, so a link at `path` is replaced, not followed. */
-const writeReplacing = (path: string, text: string) => {
-	const temporary = `${path}.${process.pid}.tmp`
-	try {
-		writeFileSync(temporary, text, { flag: "wx" })
-		renameSync(temporary, path)
-	} finally {
-		rmSync(temporary, { force: true })
-	}
-}
-
 /** An error's name and message, then where it was thrown, leaving out frames in installed packages. */
 const describeError = (error: unknown): string => {
 	if (!(error instanceof Error)) return String(error)
@@ -191,15 +174,23 @@ export interface CaptureOptions {
 	readonly cwd: string
 	readonly config?: string
 	readonly theme?: string
+	/** Writes and deletes nothing: lists each file that a run would change, and fails if there is one. */
+	readonly check?: boolean
 	readonly log?: (line: string) => void
 	readonly error?: (line: string) => void
 }
 
-/** Runs the capture command, and resolves with its exit code: 0, or 1 if anything failed. */
+const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
+
+/**
+ * Runs the capture command, and resolves with its exit code: 0, or 1 if anything failed or, with
+ * `check`, if any file differs.
+ */
 export const capture = async ({
 	cwd,
 	config: given,
 	theme,
+	check = false,
 	log = console.log,
 	error: logError = console.error,
 }: CaptureOptions): Promise<number> => {
@@ -249,8 +240,11 @@ export const capture = async ({
 			}
 			reportedOutside = outside.length
 		}
-		const done: (Captured & { readonly where: string })[] = []
+		const done: (Captured & { readonly file: string; readonly description?: string })[] = []
+		// Story files that didn't load or had a story fail: their old docs pages stay as they are.
+		const failedFiles = new Set<string>()
 		const seen = new Map<string, string>()
+		const docsPageTitles = new Map<string, { readonly title: string; readonly where: string }>()
 		for (const file of files) {
 			const path = join(root, file)
 			let exports: Record<string, unknown>
@@ -258,6 +252,7 @@ export const capture = async ({
 				exports = await import(pathToFileURL(path).href)
 			} catch (error) {
 				failed++
+				failedFiles.add(path)
 				logError(`FAIL ${shown(path)} didn't load:\n${describeError(error)}`)
 				continue
 			}
@@ -274,17 +269,29 @@ export const capture = async ({
 							}),
 						outside,
 					)
-					const { id } = captured.context
+					const { id, title } = captured.context
 					const before = seen.get(sameFileKey(id))
 					if (before !== undefined)
 						throw new CaptureError(`two stories have the id "${id}": ${before} and ${where}`)
 					seen.set(sameFileKey(id), where)
-					outputPath(output, id, "svg")
-					done.push({ ...captured, where })
+					outputPath(output, `${id}.svg`)
+					const page = docsPageName(id)
+					const other = docsPageTitles.get(sameFileKey(page))
+					if (other !== undefined && other.title !== title)
+						throw new CaptureError(
+							`the titles "${other.title}" (${other.where}) and "${title}" (${where}) both make the docs page ${page}`,
+						)
+					if (other === undefined) docsPageTitles.set(sameFileKey(page), { title, where })
+					done.push({
+						...captured,
+						file: path,
+						...(story.description === undefined ? {} : { description: story.description }),
+					})
 					log(`ok   ${id}`)
 				} catch (error) {
 					if (error instanceof CaptureError) throw error
 					failed++
+					failedFiles.add(path)
 					logError(`FAIL ${where}:\n${describeError(error)}`)
 				} finally {
 					reportOutside(`while ${where} ran`)
@@ -293,19 +300,76 @@ export const capture = async ({
 		}
 		reportOutside("after the last story")
 
+		const pages = new Map<string, { title: string; files: Set<string>; stories: DocsPageStory[] }>()
+		for (const { context, file, description } of done) {
+			const name = docsPageName(context.id)
+			const page = pages.get(name) ?? { title: context.title, files: new Set(), stories: [] }
+			page.files.add(file)
+			page.stories.push({ id: context.id, name: context.name, description })
+			pages.set(name, page)
+		}
+		const made = new Map<string, string>()
+		for (const { context, svg, text } of done) {
+			made.set(`${context.id}.svg`, svg)
+			made.set(`${context.id}.txt`, text)
+		}
+		for (const [name, { title, files: from, stories }] of pages)
+			if (![...from].some((file) => failedFiles.has(file))) made.set(name, docsPage(title, stories))
+		const plan = planOutput(output, made, failed > 0)
+		const record = join(output, recordName)
+		if (plan.brokenRecord)
+			logError(
+				`tuibook capture: ${shown(record)} isn't a record tuibook can read, so no old file is ${check ? "listed" : "deleted"}`,
+			)
+		if (check) {
+			const failures = failed > 0 ? `; ${failed} failed` : ""
+			const found = differences(output, plan)
+			for (const { kind, file } of found) logError(`${kind.padEnd(9)} ${shown(join(output, file))}`)
+			log(
+				found.length === 0
+					? `All ${count(plan.writes.size, "file")} in ${shown(output)} match the stories${failures}.`
+					: `${count(found.length, "file")} in ${shown(output)} ${found.length === 1 ? "differs" : "differ"} from the stories; tuibook capture updates them${failures}.`,
+			)
+			return failed > 0 || found.length > 0 ? 1 : 0
+		}
+
 		mkdirSync(output, { recursive: true })
-		let saved = 0
-		for (const { context, svg, text, where } of done)
+		let stories = 0
+		let docsPages = 0
+		for (const [name, text] of plan.writes) {
+			if (name === recordName) continue
+			const path = outputPath(output, name)
 			try {
-				writeReplacing(outputPath(output, context.id, "svg"), svg)
-				writeReplacing(outputPath(output, context.id, "txt"), text)
-				saved++
+				writeReplacing(path, text)
+				if (name.endsWith(".svg")) stories++
+				if (name.endsWith(".md")) docsPages++
 			} catch (error) {
 				failed++
-				logError(`FAIL ${where}: couldn't save its picture:\n${describeError(error)}`)
+				logError(`FAIL couldn't save ${shown(path)}:\n${describeError(error)}`)
 			}
+		}
+		for (const name of plan.deletes) {
+			const path = outputPath(output, name)
+			try {
+				rmSync(path)
+				log(`deleted ${shown(path)}`)
+			} catch (error) {
+				failed++
+				logError(`FAIL couldn't delete ${shown(path)}:\n${describeError(error)}`)
+			}
+		}
+		if (plan.kept.length > 0)
+			log(
+				`Kept ${count(plan.kept.length, "old file")} that this run didn't make, because a story failed; a run with none failing deletes them.`,
+			)
+		try {
+			writeReplacing(record, plan.writes.get(recordName)!)
+		} catch (error) {
+			failed++
+			logError(`FAIL couldn't save ${shown(record)}:\n${describeError(error)}`)
+		}
 		log(
-			`Saved ${saved === 1 ? "1 story" : `${saved} stories`} in ${shown(output)}${failed > 0 ? `; ${failed} failed` : ""}.`,
+			`Saved ${count(stories, "story", "stories")} and ${count(docsPages, "docs page")} in ${shown(output)}${failed > 0 ? `; ${failed} failed` : ""}.`,
 		)
 		return failed > 0 ? 1 : 0
 	} catch (error) {
