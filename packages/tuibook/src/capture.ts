@@ -75,7 +75,7 @@ export const outputPath = (folder: string, id: string, extension: "svg" | "txt")
 }
 
 /** Two ids that a file system may treat as one file, such as the same letters composed another way. */
-const sameFileKey = (id: string) => id.normalize("NFC").toLowerCase()
+const sameFileKey = (id: string) => id.normalize("NFC").toUpperCase().toLowerCase()
 
 export interface Captured {
 	readonly context: StoryContext
@@ -101,21 +101,21 @@ export const captureStory = async <Props>(
 	{ timeoutMs = storyTimeoutMs, ...mountOptions }: CaptureStoryOptions = {},
 ): Promise<Captured> => {
 	const deadline = performance.now() + timeoutMs
+	const stop = new AbortController()
 	let timer: ReturnType<typeof setTimeout> | undefined
 	const limit = new Promise<never>((_, reject) => {
-		timer = setTimeout(
-			() =>
-				reject(
-					new Error(
-						`tuibook: the story didn't finish its setup and play within ${seconds(timeoutMs)}`,
-					),
+		timer = setTimeout(() => {
+			stop.abort()
+			reject(
+				new Error(
+					`tuibook: the story didn't finish its setup and play within ${seconds(timeoutMs)}`,
 				),
-			timeoutMs,
-		)
+			)
+		}, timeoutMs)
 	})
 	let opened: OpenedStory
 	try {
-		opened = await Promise.race([openStory(story, mountOptions), limit])
+		opened = await Promise.race([openStory(story, { ...mountOptions, signal: stop.signal }), limit])
 	} finally {
 		clearTimeout(timer)
 	}
@@ -163,10 +163,10 @@ const describeError = (error: unknown): string => {
 
 /**
  * Runs `work` with what it logs to console.error and console.warn held back, then logs it, less
- * the lines that React and OpenTUI log for the error the story failed with: the command reports
- * that one itself.
+ * the lines that React and OpenTUI log for the error the story failed with, or for one in
+ * `reported`: the command reports those itself.
  */
-const holdingLogs = async <T>(work: () => Promise<T>): Promise<T> => {
+const holdingLogs = async <T>(work: () => Promise<T>, reported: readonly unknown[]): Promise<T> => {
 	const { error, warn } = console
 	const held: { readonly write: typeof console.error; readonly args: unknown[] }[] = []
 	console.error = (...args: unknown[]) => held.push({ write: error, args })
@@ -181,7 +181,8 @@ const holdingLogs = async <T>(work: () => Promise<T>): Promise<T> => {
 		console.error = error
 		console.warn = warn
 		for (const { write, args } of held)
-			if (!failure || !args.includes(failure.error)) write.apply(console, args)
+			if (!args.some((arg) => (failure && arg === failure.error) || reported.includes(arg)))
+				write.apply(console, args)
 	}
 }
 
@@ -203,6 +204,15 @@ export const capture = async ({
 	error: logError = console.error,
 }: CaptureOptions): Promise<number> => {
 	const shown = (path: string) => relative(cwd, path) || "."
+	// An error thrown outside React, such as by a timer, may come from any story that ran so far,
+	// even one that has ended, so it fails the run without being charged to the story running then.
+	const outside: unknown[] = []
+	let reportedOutside = 0
+	const onOutside = (error: unknown) => {
+		outside.push(error)
+	}
+	process.on("uncaughtException", onOutside)
+	process.on("unhandledRejection", onOutside)
 	try {
 		const configFile = findConfig(cwd, given)
 		const root = dirname(configFile)
@@ -230,6 +240,15 @@ export const capture = async ({
 			throw new CaptureError(`no story files match ${config.stories.join(", ")} in ${shown(root)}`)
 
 		let failed = 0
+		const reportOutside = (when: string) => {
+			for (const error of outside.slice(reportedOutside)) {
+				failed++
+				logError(
+					`FAIL an error thrown outside any story's drawing, ${when}; it may come from an earlier story:\n${describeError(error)}`,
+				)
+			}
+			reportedOutside = outside.length
+		}
 		const done: (Captured & { readonly where: string })[] = []
 		const seen = new Map<string, string>()
 		for (const file of files) {
@@ -246,12 +265,14 @@ export const capture = async ({
 				if (!isStory(story)) continue
 				const where = `${shown(path)}, export ${exportName}`
 				try {
-					const captured = await holdingLogs(() =>
-						captureStory(story, {
-							file: path,
-							exportName,
-							...(theme === undefined ? {} : { theme }),
-						}),
+					const captured = await holdingLogs(
+						() =>
+							captureStory(story, {
+								file: path,
+								exportName,
+								...(theme === undefined ? {} : { theme }),
+							}),
+						outside,
 					)
 					const { id } = captured.context
 					const before = seen.get(sameFileKey(id))
@@ -265,9 +286,12 @@ export const capture = async ({
 					if (error instanceof CaptureError) throw error
 					failed++
 					logError(`FAIL ${where}:\n${describeError(error)}`)
+				} finally {
+					reportOutside(`while ${where} ran`)
 				}
 			}
 		}
+		reportOutside("after the last story")
 
 		mkdirSync(output, { recursive: true })
 		let saved = 0
@@ -288,5 +312,8 @@ export const capture = async ({
 		if (!(error instanceof CaptureError)) throw error
 		logError(`tuibook capture: ${error.message}`)
 		return 1
+	} finally {
+		process.off("uncaughtException", onOutside)
+		process.off("unhandledRejection", onOutside)
 	}
 }

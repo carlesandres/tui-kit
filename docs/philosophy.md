@@ -120,11 +120,11 @@ The third is reliable on 0.9.17: it uses only OpenTUI's public interface (`keyIn
 
 ## A broken story fails its test
 
-**Choice:** tuibook catches errors while a story is drawn and rejects `renderStory` with the same error, as it does for an error in `setup` or `play`. An error the story hits after that, such as a timer that breaks its drawing or throws, is thrown by the next `press` or `type`, or else by `dispose`, after the renderer is destroyed. No error is thrown twice, and the capture command counts such a story as failed.
+**Choice:** tuibook catches errors while a story is drawn and rejects `renderStory` with the same error, as it does for an error in `setup` or `play`. An error while drawing that the story hits after that, such as when a timer changes its state, is thrown by the next `press` or `type`, or else by `dispose`, after the renderer is destroyed. No error is thrown twice, and the capture command counts such a story as failed.
 
-**Why:** OpenTUI's React renderer catches drawing errors itself and draws them as red text, and OpenTUI catches an error thrown outside React, such as in a timer, and only logs it, so a test would pass on a broken story, or on a blank screen. `dispose` is the last moment a test still holds the story. With `await using`, a test that fails on its own keeps its error: JavaScript throws a `SuppressedError` that holds both.
+**Why:** OpenTUI's React renderer catches drawing errors itself and draws them as red text, so a test would pass on a broken story, or on a blank screen. `dispose` is the last moment a test still holds the story. With `await using`, a test that fails on its own keeps its error: JavaScript throws a `SuppressedError` that holds both.
 
-**What it doesn't:** OpenTUI also catches an error thrown inside a key handler and only logs it, outside React, so `press` resolves as if nothing broke. An error from a timer that fires after `dispose` is never seen.
+**What it doesn't:** OpenTUI also catches an error thrown inside a key handler and only logs it, outside React, so `press` resolves as if nothing broke. An error from a timer that fires after `dispose` is never seen. An error thrown outside React, such as inside a timer's callback, can't be traced to the story that threw it, so `renderStory` leaves it to `bun test`, which fails the test with it; the capture command reports it with the story that was running, says it may come from an earlier one, and exits with 1.
 
 ## Pictures drawn in memory
 
@@ -134,7 +134,7 @@ The third is reliable on 0.9.17: it uses only OpenTUI's public interface (`keyIn
 
 ## A story is done when OpenTUI has nothing left to draw
 
-**Choice:** after `play`, capture waits until OpenTUI's renderer has no frame scheduled and isn't running, and React has finished what that drawing started, then reads the screen. A story still changing after 10 seconds, or whose `setup` or `play` hasn't ended by then, fails.
+**Choice:** after `play`, capture waits until OpenTUI's renderer has no frame scheduled and isn't running, and React has finished what that drawing started, then reads the screen. A story still changing after 10 seconds, or whose `setup` or `play` hasn't ended by then, fails, and its renderer is destroyed at once, so it can't draw over the next story.
 
 **Why:** a fixed wait would be too short on a slow machine and slow on a fast one. OpenTUI knows when it has a frame to draw, and an animation keeps it running, so it never settles and fails with a clear message instead of making a different picture each run. A timer that hasn't fired yet can't be seen, so it isn't waited for.
 

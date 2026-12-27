@@ -18,14 +18,13 @@ import type {
 export interface OpenOptions extends MountOptions {
 	/** The story's own size when missing. */
 	readonly size?: Size
+	/** Destroys the renderer when it aborts, even while `setup` or `play` is still running. */
+	readonly signal?: AbortSignal
 }
 
 export interface OpenedStory extends TestRendererSetup, PlayTools {
 	readonly context: StoryContext
-	/**
-	 * Throws the first error the story hit since it was drawn that hasn't been thrown yet: one while
-	 * drawing, or one thrown outside React, such as in a timer.
-	 */
+	/** Throws the error the story hit while drawing, if nothing has thrown it yet. */
 	check(): void
 	/** Resolves once the screen has nothing left to draw; rejects if that takes past `deadline`. */
 	settle(deadline: number): Promise<void>
@@ -69,7 +68,7 @@ const inTest = globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
  */
 export const openStory = async <Props>(
 	story: Story<Props>,
-	{ size = story.size, ...mountOptions }: OpenOptions = {},
+	{ size = story.size, signal, ...mountOptions }: OpenOptions = {},
 ): Promise<OpenedStory> => {
 	inTest.IS_REACT_ACT_ENVIRONMENT = true
 	const setup = await createTestRenderer({
@@ -82,13 +81,6 @@ export const openStory = async <Props>(
 		backgroundColor: terminalBackground,
 	})
 	let mounted: MountedStory | undefined
-	// An error thrown outside React while the story is open. OpenTUI catches it and only logs it.
-	let outside: { error: unknown } | undefined
-	const onOutside = (error: unknown) => {
-		outside ??= { error }
-	}
-	process.on("uncaughtException", onOutside)
-	process.on("unhandledRejection", onOutside)
 	// Errors already thrown to the caller, which `check` and `dispose` never throw again.
 	const thrown = new Set<unknown>()
 	const pending = (): { error: unknown } | undefined => {
@@ -97,7 +89,6 @@ export const openStory = async <Props>(
 		} catch (error) {
 			if (!thrown.has(error)) return { error }
 		}
-		if (outside && !thrown.has(outside.error)) return outside
 		return undefined
 	}
 	const check = () => {
@@ -115,10 +106,22 @@ export const openStory = async <Props>(
 			await act(async () => mounted?.unmount())
 		} finally {
 			await setup.dispose()
-			process.off("uncaughtException", onOutside)
-			process.off("unhandledRejection", onOutside)
 		}
 	}
+	// A story stopped in the middle of its setup or play: it is unmounted at once, without waiting,
+	// and nothing more is reported for it.
+	signal?.addEventListener(
+		"abort",
+		() => {
+			if (disposed) return
+			disposed = true
+			try {
+				act(() => mounted?.unmount())
+			} catch {}
+			void setup.dispose().catch(() => {})
+		},
+		{ once: true },
+	)
 	const dispose = async () => {
 		await destroy()
 		check()
@@ -191,6 +194,11 @@ export const openStory = async <Props>(
 
 	try {
 		mounted = await act(() => story.mount(renderer, mountOptions))
+		if (signal?.aborted) {
+			// Stopped while `setup` ran: take down what it went on to draw.
+			act(() => mounted?.unmount())
+			throw signal.reason
+		}
 		await draw()
 		await mounted.play({ press, type, text })
 	} catch (error) {

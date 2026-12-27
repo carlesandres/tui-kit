@@ -14,6 +14,7 @@ import { useRenderer } from "@opentui/react"
 import { afterAll, describe, expect, test } from "bun:test"
 import { useEffect, useState } from "react"
 import { captureStory, outputPath } from "../src/capture.ts"
+import { openStory } from "../src/open-story.ts"
 import { defineConfig } from "../src/react.tsx"
 
 const packageRoot = join(import.meta.dir, "..")
@@ -151,10 +152,15 @@ export const Timer = config.meta({ component: ThrowsInTimer }).story({
 		const { code, out, err } = run(root, "capture")
 		expect(code).toBe(1)
 		expect(err).toContain("FAIL src/broken.stories.tsx, export Drawing:\nError: drawing broke")
-		expect(err).toContain("FAIL src/broken.stories.tsx, export Timer:\nError: timer threw")
+		// A timer's error can't be traced to its story, so it fails the run without taking a picture.
+		expect(err).toContain(
+			"FAIL an error thrown outside any story's drawing, while src/broken.stories.tsx, export Timer ran; it may come from an earlier story:\nError: timer threw",
+		)
 		expect(err).toContain("FAIL src/unloadable.stories.tsx didn't load:\nError: the file broke")
-		expect(out).toContain("Saved 2 stories in docs/stories; 3 failed.")
+		expect(out).toContain("Saved 3 stories in docs/stories; 3 failed.")
 		expect(list(join(root, "docs/stories"))).toEqual([
+			"broken--timer.svg",
+			"broken--timer.txt",
 			"greeting--plain.svg",
 			"greeting--plain.txt",
 			"greeting--typed.svg",
@@ -256,13 +262,31 @@ describe("captureStory", () => {
 		)
 	})
 
-	test("a story whose play never ends fails after the limit", async () => {
-		const story = stories.meta({ render: () => <text>stuck</text> }).story({
-			play: () => new Promise(() => {}),
-		})
+	test("a story whose play never ends fails after the limit, and its renderer is destroyed", async () => {
+		let renderer: ReturnType<typeof useRenderer> | undefined
+		const Grabs = () => {
+			renderer = useRenderer()
+			return <text>stuck</text>
+		}
+		const story = stories.meta({ component: Grabs }).story({ play: () => new Promise(() => {}) })
 		await expect(captureStory(story, { timeoutMs: 100 })).rejects.toThrow(
 			"tuibook: the story didn't finish its setup and play within 0.1 s",
 		)
+		expect(renderer?.isDestroyed).toBe(true)
+	})
+
+	test("a story stopped during its setup is given up, not drawn, once its setup ends", async () => {
+		const slow = defineConfig({
+			stories: "*.stories.tsx",
+			setup: () => new Promise((resolve) => setTimeout(resolve, 50)),
+		})
+		const stop = new AbortController()
+		const opening = openStory(slow.meta({ render: () => <text>late</text> }).story(), {
+			signal: stop.signal,
+		})
+		const reason = new Error("stopped")
+		stop.abort(reason)
+		await expect(opening).rejects.toBe(reason)
 	})
 
 	test("an id comes only from letters and digits, so no title or name leaves the output folder", async () => {
