@@ -12,6 +12,9 @@
 		"directory": "packages/tuibook"
 	},
 	"type": "module",
+	"bin": {
+		"tuibook": "src/cli.ts"
+	},
 	"exports": {
 		"./react": {
 			"types": "./dist/types/react.d.ts",
