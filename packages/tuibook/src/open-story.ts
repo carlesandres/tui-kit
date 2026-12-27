@@ -193,6 +193,7 @@ export const openStory = async <Props>(
 	}
 
 	try {
+		signal?.throwIfAborted()
 		mounted = await act(() => story.mount(renderer, mountOptions))
 		if (signal?.aborted) {
 			// Stopped while `setup` ran: take down what it went on to draw.

@@ -134,14 +134,24 @@ describe("tuibook capture", () => {
 			"src/greeting.stories.tsx": greeting,
 			"src/broken.stories.tsx": `
 /** @jsxImportSource @opentui/react */
-import { useEffect } from "react"
+import { useEffect, useState } from "react"
 import config from "../stories.config.tsx"
 const Throws = () => { throw new Error("drawing broke") }
+const BreaksAfterFirstDraw = () => {
+	const [broken, setBroken] = useState(false)
+	useEffect(() => { setTimeout(() => setBroken(true), 0) }, [])
+	if (broken) throw new Error("broke after the first drawing")
+	return <text>fine at first</text>
+}
 const ThrowsInTimer = () => {
 	useEffect(() => { setTimeout(() => { throw new Error("timer threw") }, 0) }, [])
 	return <text>fine at first</text>
 }
 export const Drawing = config.meta({ component: Throws }).story()
+export const Later = config.meta({ component: BreaksAfterFirstDraw }).story({
+	// Waits for a timer of its own, which fires after the story's.
+	play: () => new Promise((resolve) => setTimeout(resolve, 1)),
+})
 export const Timer = config.meta({ component: ThrowsInTimer }).story({
 	// Waits for a timer of its own, which fires after the story's.
 	play: () => new Promise((resolve) => setTimeout(resolve, 1)),
@@ -152,12 +162,15 @@ export const Timer = config.meta({ component: ThrowsInTimer }).story({
 		const { code, out, err } = run(root, "capture")
 		expect(code).toBe(1)
 		expect(err).toContain("FAIL src/broken.stories.tsx, export Drawing:\nError: drawing broke")
+		expect(err).toContain(
+			"FAIL src/broken.stories.tsx, export Later:\nError: broke after the first drawing",
+		)
 		// A timer's error can't be traced to its story, so it fails the run without taking a picture.
 		expect(err).toContain(
 			"FAIL an error thrown outside any story's drawing, while src/broken.stories.tsx, export Timer ran; it may come from an earlier story:\nError: timer threw",
 		)
 		expect(err).toContain("FAIL src/unloadable.stories.tsx didn't load:\nError: the file broke")
-		expect(out).toContain("Saved 3 stories in docs/stories; 3 failed.")
+		expect(out).toContain("Saved 3 stories in docs/stories; 4 failed.")
 		expect(list(join(root, "docs/stories"))).toEqual([
 			"broken--timer.svg",
 			"broken--timer.txt",

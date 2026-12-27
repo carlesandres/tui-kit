@@ -24,7 +24,7 @@ export interface RenderedStory extends TestRendererSetup, PlayTools {
 	readonly context: StoryContext
 	/**
 	 * Destroys the renderer, then throws an error the story hit after it was drawn that nothing has
-	 * thrown yet, such as one from a timer.
+	 * thrown yet, such as when a timer changes its state.
 	 */
 	dispose(): Promise<void>
 }

@@ -405,7 +405,7 @@ export const frameToSvg = (frame: CapturedFrame, { title }: SvgOptions = {}): st
 		`<g shape-rendering="crispEdges">`,
 		...joined(shapes).map(shapeSvg),
 		"</g>",
-		`<g font-family="${fontFamily}" font-size="${fontSize}" direction="ltr" unicode-bidi="bidi-override">`,
+		`<g font-family="${fontFamily}" font-size="${fontSize}">`,
 		...texts,
 		"</g>",
 		"</svg>",
@@ -431,7 +431,7 @@ const drawSpan = (span: CapturedSpan, start: number, y: number) => {
 	const flush = () => {
 		if (run && run.text !== "")
 			texts.push(
-				`<text x="${run.column * cellWidth}" y="${y + baseline}" textLength="${run.cells * cellWidth}" lengthAdjust="spacingAndGlyphs" fill="${fg}"${style}>${escapeXml(run.text)}</text>`,
+				`<text x="${run.column * cellWidth}" y="${y + baseline}" textLength="${run.cells * cellWidth}" lengthAdjust="spacingAndGlyphs" direction="ltr" unicode-bidi="bidi-override" fill="${fg}"${style}>${escapeXml(run.text)}</text>`,
 			)
 		run = undefined
 	}

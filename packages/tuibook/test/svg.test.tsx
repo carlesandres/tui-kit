@@ -78,6 +78,11 @@ describe("text", () => {
 		expect(svg).toContain("<title>&lt;/title&gt;&lt;script&gt;1&lt;/script&gt;</title>")
 	})
 
+	test("right-to-left text keeps the terminal's left-to-right order of cells", () => {
+		const svg = frameToSvg(row(10, { text: "שלום" }))
+		expect(svg).toMatch(/<text [^>]*direction="ltr" unicode-bidi="bidi-override"[^>]*>שלום<\/text>/)
+	})
+
 	test("characters XML can't hold become U+FFFD", () => {
 		expect(escapeXml("a\u0000b\u001bc\u007fd\ud800e￿f")).toBe("a�b�c�d�e�f")
 		expect(escapeXml("😀 é 中")).toBe("😀 é 中")
