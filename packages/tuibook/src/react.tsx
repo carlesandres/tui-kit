@@ -102,6 +102,8 @@ export interface Config {
 	readonly stories: readonly string[]
 	/** Where pictures of the stories go, from the config file's folder. */
 	readonly output: string
+	/** The theme names, the first being the default. */
+	readonly themes: readonly string[]
 	meta<Props = NoArgs, const Given extends Partial<Props> = NoArgs>(
 		options: MetaOptions<Props, Given>,
 	): Meta<Props, Given>
@@ -150,6 +152,7 @@ export const defineConfig = (config: ConfigOptions): Config => {
 	return {
 		stories: typeof config.stories === "string" ? [config.stories] : [...config.stories],
 		output: config.output ?? "docs/stories",
+		themes: [...themes],
 		meta: <Props, Given extends Partial<Props>>(
 			meta: MetaOptions<Props, Given>,
 		): Meta<Props, Given> => ({

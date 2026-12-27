@@ -347,6 +347,88 @@ describe("an error inside a story rejects renderStory with that error", () => {
 	})
 })
 
+describe("an error a story hits after it was drawn", () => {
+	const config = defineConfig({ stories: "*.stories.tsx" })
+
+	/** A story that breaks when `breakLater` is called, from a timer, outside React. */
+	const breaksLater = (error: Error) => {
+		const broke = Promise.withResolvers<void>()
+		let later = () => {}
+		const BreaksLater = () => {
+			const [broken, setBroken] = useState(false)
+			useEffect(() => {
+				later = () => setBroken(true)
+			}, [])
+			if (broken) {
+				broke.resolve()
+				throw error
+			}
+			return <text>fine so far</text>
+		}
+		return {
+			story: config.meta({ component: BreaksLater }).story(),
+			breakLater: async () => {
+				setTimeout(() => later(), 0)
+				// React draws it, and the catcher catches it, in the task that resolves this.
+				await broke.promise
+			},
+		}
+	}
+
+	test("is thrown by dispose, which still destroys the renderer", async () => {
+		silence()
+		const error = new Error("timer broke")
+		const { story, breakLater } = breaksLater(error)
+		const screen = await renderStory(story)
+		expect(screen.text().split("\n")[0]).toBe("fine so far")
+		await breakLater()
+		await expect(screen.dispose()).rejects.toBe(error)
+		expect(screen.renderer.isDestroyed).toBe(true)
+	})
+
+	test("is thrown by the next press instead, and then not again by dispose", async () => {
+		silence()
+		const error = new Error("timer broke")
+		const { story, breakLater } = breaksLater(error)
+		const screen = await renderStory(story)
+		await breakLater()
+		await expect(screen.press("a")).rejects.toBe(error)
+		await screen.dispose()
+		expect(screen.renderer.isDestroyed).toBe(true)
+	})
+
+	test("dispose doesn't throw again an error a press already threw", async () => {
+		silence()
+		const error = new Error("key broke")
+		const BreaksOnKey = () => {
+			const [pressed, setPressed] = useState(false)
+			useKeyboard(() => setPressed(true))
+			if (pressed) throw error
+			return <text>waiting</text>
+		}
+		const screen = await renderStory(config.meta({ component: BreaksOnKey }).story())
+		await expect(screen.press("x")).rejects.toBe(error)
+		await screen.dispose()
+	})
+
+	test("with await using, a failing test keeps its own error beside the story's", async () => {
+		silence()
+		const storyError = new Error("timer broke")
+		const testError = new Error("the test's own expectation")
+		const { story, breakLater } = breaksLater(storyError)
+		const run = async () => {
+			await using _screen = await renderStory(story)
+			await breakLater()
+			throw testError
+		}
+		const thrown = await run().catch((error: unknown) => error)
+		// JavaScript keeps both: the error from dispose, and the test's own as `suppressed`.
+		expect(thrown).toBeInstanceOf(SuppressedError)
+		expect((thrown as SuppressedError).error).toBe(storyError)
+		expect((thrown as SuppressedError).suppressed).toBe(testError)
+	})
+})
+
 describe("press, type and text", () => {
 	const config = defineConfig({ stories: "*.stories.tsx", size: { width: 40, height: 3 } })
 
