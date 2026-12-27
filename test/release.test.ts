@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test"
 import {
 	gitRepo,
 	manifestProblems,
+	oneLine,
 	parseItems,
 	plan,
 	releasable,
@@ -328,6 +329,18 @@ describe("parseItems", () => {
 			expect(() => parseItems(changed(change))).toThrow("not an item the plan makes")
 		expect(() => parseItems("{}")).toThrow("not an array")
 	})
+
+	test("drops fields plan doesn't write", () => {
+		expect(parseItems(JSON.stringify([{ ...item[0], sha256: "f".repeat(64), extra: 1 }]))).toEqual([
+			item[0]!,
+		])
+	})
+})
+
+test("oneLine keeps error text from starting a line of its own", () => {
+	expect(oneLine("npm error code E500\n::add-mask::x\r\n  more ")).toBe(
+		"npm error code E500 ::add-mask::x more",
+	)
 })
 
 test("tarball names follow npm pack", () => {

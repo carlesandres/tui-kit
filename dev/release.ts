@@ -217,7 +217,15 @@ export const parseItems = (json: string): Item[] => {
 			!["publish", "by-hand", "tag"].includes(String(value.action))
 		)
 			throw new Error(`not an item the plan makes: ${JSON.stringify(value)}`)
-		return value as Item
+		// Rebuilt, so no field the plan doesn't make reaches the publish job.
+		return {
+			name: pkg.name,
+			dir: pkg.dir,
+			version,
+			tag: value.tag,
+			tarball: value.tarball,
+			action: value.action as Action,
+		}
 	})
 }
 
@@ -260,6 +268,9 @@ export const gitRepo = (cwd: string): Repo => ({
 	},
 })
 
+/** Text on one line, with each run of whitespace, newlines included, as one space. */
+export const oneLine = (text: string) => text.replace(/\s+/g, " ").trim()
+
 const output = (values: Record<string, unknown>) => {
 	const file = process.env["GITHUB_OUTPUT"]
 	if (!file) throw new Error("GITHUB_OUTPUT is not set")
@@ -270,9 +281,12 @@ const output = (values: Record<string, unknown>) => {
 const main = (command: string | undefined, folder: string | undefined) => {
 	if (command === "plan") {
 		const result = plan(gitRepo(root), process.env["GITHUB_SHA"] ?? "")
-		for (const line of result.notices) console.log(line)
-		for (const line of result.warnings) console.log(`::warning title=Not published::${line}`)
-		for (const line of result.errors) console.log(`::error title=Not released::${line}`)
+		// One line each: npm's or git's error text must not start a line of its own, which Actions
+		// could read as a workflow command.
+		for (const line of result.notices) console.log(oneLine(line))
+		for (const line of result.warnings)
+			console.log(`::warning title=Not published::${oneLine(line)}`)
+		for (const line of result.errors) console.log(`::error title=Not released::${oneLine(line)}`)
 		if (result.errors.length > 0) return 1
 		for (const item of result.pack)
 			console.log(`To pack: ${item.name}@${item.version} (${item.action}).`)

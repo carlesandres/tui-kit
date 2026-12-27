@@ -185,8 +185,11 @@ jobs:
           VERSION: ${{ matrix.version }}
         run: |
           set -euo pipefail
-          [[ "${NAME}" =~ ^(@carlesandres/)?[a-z0-9][a-z0-9-]*$ ]] ||
-            { echo "Not a package name this repo has" >&2; exit 1; }
+          # The packages in dev/release.ts's list, checked here too, without the repo's code.
+          case "${NAME}" in
+            @carlesandres/tui-kit | tuibook) ;;
+            *) echo "Not a package this workflow publishes" >&2; exit 1 ;;
+          esac
           [[ "${VERSION}" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]] ||
             { echo "Not a stable version" >&2; exit 1; }
           [[ "${SHA256}" =~ ^[0-9a-f]{64}$ ]] || { echo "The pack job recorded no hash" >&2; exit 1; }
@@ -262,8 +265,11 @@ jobs:
           VERSION: ${{ matrix.version }}
         run: |
           set -euo pipefail
-          [[ "${NAME}" =~ ^(@carlesandres/)?[a-z0-9][a-z0-9-]*$ ]] ||
-            { echo "Not a package name this repo has" >&2; exit 1; }
+          # The packages in dev/release.ts's list, checked here too, without the repo's code.
+          case "${NAME}" in
+            @carlesandres/tui-kit | tuibook) ;;
+            *) echo "Not a package this workflow publishes" >&2; exit 1 ;;
+          esac
           [[ "${VERSION}" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]] ||
             { echo "Not a stable version" >&2; exit 1; }
           # npm can take some minutes to show a version it has just taken.
@@ -302,8 +308,8 @@ jobs:
               { echo "Not the kit's tag or folder" >&2; exit 1; }
             latest=true
           else
-            [[ "${NAME}" =~ ^[a-z0-9][a-z0-9-]*$ ]] && [ "${TAG}" = "${NAME}@${VERSION}" ] &&
-              [ "${DIR}" = "packages/${NAME}" ] || { echo "Not ${NAME}'s tag or folder" >&2; exit 1; }
+            [ "${TAG}" = "${NAME}@${VERSION}" ] && [ "${DIR}" = "packages/${NAME}" ] ||
+              { echo "Not ${NAME}'s tag or folder" >&2; exit 1; }
             latest=false
           fi
           # gh release create makes a lightweight tag, which points straight at the commit.
