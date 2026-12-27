@@ -21,6 +21,8 @@ type Package = {
 	changelog?: string | undefined
 	/** Versions on npm; undefined means the package is not on npm at all. */
 	npm?: string[] | undefined
+	/** npm's repository.url for the package; this repo's by default. */
+	npmRepository?: string
 	manifest?: Record<string, unknown>
 }
 
@@ -64,6 +66,7 @@ const repo = (
 			const versions = byName(name)?.npm
 			if (versions === undefined) return undefined
 			if (field === "name") return name
+			if (field === "repository.url") return byName(name)?.npmRepository ?? repositoryUrl
 			return version !== undefined && versions.includes(version) ? version : undefined
 		},
 	}
@@ -196,6 +199,21 @@ describe("plan", () => {
 			pack: ["tuibook@0.2.0 publish"],
 			release: ["v0.3.0 tag", "tuibook@0.2.0 publish"],
 			errors: [],
+		})
+	})
+
+	test("a name that someone else took on npm stops the release, and nothing is tagged", () => {
+		const taken = {
+			...bumped("0.1.0", ["0.1.0"]),
+			npmRepository: "git+https://github.com/someone/else.git",
+		}
+		const result = plan(repo(unchanged("0.2.0"), taken), sha)
+		expect(released(result)).toEqual({
+			pack: [],
+			release: [],
+			errors: [
+				`tuibook on npm is not this repo's package: its repository.url is not ${repositoryUrl}.`,
+			],
 		})
 	})
 

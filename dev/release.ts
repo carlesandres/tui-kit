@@ -168,6 +168,14 @@ const planPackage = (repo: Repo, sha: string, pkg: Releasable, result: Plan) => 
 	// Publishes only from the commit that set the version, so npm never gets code that came later.
 	const setter = repo.versionSetter(pkg.dir)
 	// npm answers E404 for an unknown package, and E404 or nothing for an unknown version.
+	const exists = repo.npmView(pkg.name, "name") !== undefined
+	// A name someone else took first: never publish to it or tag its versions as this repo's.
+	if (exists && repo.npmView(pkg.name, "repository.url") !== repositoryUrl) {
+		result.errors.push(
+			`${pkg.name} on npm is not this repo's package: its repository.url is not ${repositoryUrl}.`,
+		)
+		return
+	}
 	if (repo.npmView(`${pkg.name}@${version}`, "version") === version) {
 		if (setter === sha) {
 			result.notices.push(`${pkg.name}@${version} is on npm already: only tagging it.`)
@@ -175,7 +183,6 @@ const planPackage = (repo: Repo, sha: string, pkg: Releasable, result: Plan) => 
 		} else result.notices.push(`${pkg.name}@${version} is on npm already: nothing to release.`)
 		return
 	}
-	const exists = repo.npmView(pkg.name, "name") !== undefined
 	if (setter !== sha) {
 		if (exists)
 			result.errors.push(

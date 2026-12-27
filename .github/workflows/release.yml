@@ -277,6 +277,10 @@ jobs:
           [ "${ACTION}" = publish ] && attempts=20
           for attempt in $(seq "${attempts}"); do
             if [ "$(npm view "${NAME}@${VERSION}" version 2>/dev/null)" = "${VERSION}" ]; then
+              # Only this repo's package: a name someone else took must never get this repo's tags.
+              url="$(npm view "${NAME}@${VERSION}" repository.url)"
+              [ "${url}" = "git+https://github.com/carlesandres/tui-kit.git" ] ||
+                { echo "::error title=Not this repo's package::${NAME}@${VERSION} on npm is from another repo"; exit 1; }
               echo "${NAME}@${VERSION} is on npm."
               exit 0
             fi
