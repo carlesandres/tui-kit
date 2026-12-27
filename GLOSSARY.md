@@ -77,6 +77,14 @@ _Avoid_: Style prop, override
 One component shown in one situation, such as a dialog whose title is too long to fit. A story is a situation, not a look: one variant can appear in many stories.
 _Avoid_: Variant, example, demo, fixture
 
+**Story file**:
+A `*.stories.tsx` file with one meta, which sets what its stories share, such as the component and its args, and one named export per story.
+_Avoid_: Fixture file, examples
+
+**Decorator**:
+A function that wraps a story to draw something around it, such as a theme or a page behind a dialog. The config, the story file and the story can each have some.
+_Avoid_: Wrapper, provider
+
 **Story browser**:
 tuibook's terminal app for looking through live stories.
 _Avoid_: Gallery, viewer, explorer

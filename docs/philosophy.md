@@ -100,6 +100,36 @@ The third is reliable on 0.9.17: it uses only OpenTUI's public interface (`keyIn
 
 **Why:** there is no build to maintain, and what apps run is what is in the repo. The type files exist so that apps don't type-check the kit's source under their own settings: they would have to allow `.ts` import paths (`allowImportingTsExtensions`), and every new strict setting in an app would become the kit's problem. Written at each pack, they can't drift from the source, and `pack:check` makes sure the tarball holds them.
 
+## Stories as named exports, next to a shared config
+
+**Choice:** tuibook's story format is a cut-down version of Storybook's CSF 4: a story file imports the project's config, makes one meta, and exports one story per situation. Nothing else from Storybook comes along: no plug-ins, parameters or tags.
+
+**Why:** it reads like what people know from Storybook. A story that imports the config already knows its themes, `setup` and decorators, so a test that imports one story draws it exactly as the tools will.
+
+## A story only mounts
+
+**Choice:** each story has one `mount(renderer, options)` function, and every tool calls only that. Only `tuibook/react` and `tuibook/testing` import React.
+
+**Why:** a tool needs nothing else to draw any story, so another renderer can be added later without changing the stories or the tools.
+
+## Names come from the file that holds the story
+
+**Choice:** a story gets its file and export name from the tool that loads its file, which passes both to `mount`. A test that imports a story has neither, so its title is "Untitled" and its name "Unnamed" unless the meta sets `title` and the story `name`.
+
+**Why:** a JavaScript value never knows the name it is exported under. Reading it from a stack trace would guess, and writing it onto the exported story would change the object the test imported. The names matter to the pictures and the browser, which load the files; a test that needs them sets them.
+
+## A broken story fails its test
+
+**Choice:** tuibook catches errors while a story is drawn and rejects `renderStory` with the same error, as it does for an error in `setup` or `play`.
+
+**Why:** OpenTUI's React renderer catches drawing errors itself and draws them as red text, so a test would pass on a broken story.
+
+## A key press waits for the key
+
+**Choice:** `press` waits until OpenTUI has delivered the key to the story, then lets React finish and draws the screen. A key that never arrives fails after a second.
+
+**Why:** OpenTUI reads a key a moment after it is sent, and a lone Esc only after its parser's timeout, which tells it apart from the start of a longer key. A fixed wait would be too short on a slow machine and slow on a fast one, and a key pressed too soon after Esc reads as alt and that key.
+
 ## Postponed
 
 **Choice:** no theme standard, theme checker, theme grades or theme collection for now.
