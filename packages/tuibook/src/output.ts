@@ -22,12 +22,66 @@ export const recordName = "stories.json"
 
 /** Letters and digits, in words joined by single dashes. */
 const words = "[\\p{L}\\p{N}]+(?:-[\\p{L}\\p{N}]+)*"
+const idPart = new RegExp(`^${words}$`, "u")
 const ownPattern = new RegExp(`^(?:${words}--${words}\\.(?:svg|txt)|${words}\\.md)$`, "u")
 /**
  * A story's picture or text copy, `dialog--title-in-border.svg`, or a component's docs page,
  * `dialog.md`. Lower case only, as `storyId` makes every id, so a person's `README.md` is never one.
  */
 const ownName = (name: string) => ownPattern.test(name) && name === name.toLowerCase()
+
+const codePoint = (character: string) =>
+	`U+${character.codePointAt(0)!.toString(16).toUpperCase().padStart(4, "0")}`
+
+/**
+ * Why one part of a story's id, made of its title or name, can't be in a file name, with what to
+ * change, or undefined if it can. The part is the words of the text in lower case, joined by dashes.
+ * `opening` starts the message, "the story's" or "The story's".
+ */
+const idPartProblem = (opening: string, label: "title" | "name", text: string, part: string) => {
+	const subject = `${opening} ${label} "${text}"`
+	if (part === "")
+		return `${subject} has no letter or digit, so it can't name a file. Give the ${label} a letter or a digit.`
+	if (idPart.test(part)) return undefined
+	// Lower case can turn a letter into more than letters: the Turkish İ becomes i and a combining dot.
+	const others = [...new Set(part.replaceAll("-", ""))].filter(
+		(character) => !idPart.test(character),
+	)
+	const causes = [...new Set(text)].filter(
+		(character) => idPart.test(character) && !idPart.test(character.toLowerCase()),
+	)
+	return [
+		`${subject} can't name a file. File names use the ${label}'s words in lower case, joined by dashes, which gives "${part}", and ${others.map(codePoint).join(", ")} in that ${others.length === 1 ? "isn't a letter or a digit" : "aren't letters or digits"}.`,
+		causes.length > 0
+			? `Change the ${label} to leave out ${causes.map((character) => `"${character}"`).join(", ")}.`
+			: `Change the ${label} so that its lower case has only letters and digits.`,
+	].join(" ")
+}
+
+/**
+ * Why a story's files can't be named after its title and name, with what to change, or undefined
+ * if they can. `id` is what `storyId` made of them.
+ */
+export const fileNameProblem = ({
+	title,
+	name,
+	id,
+}: {
+	readonly title: string
+	readonly name: string
+	readonly id: string
+}): string | undefined => {
+	const [titlePart = "", namePart = ""] = id.split("--")
+	const titleProblem = idPartProblem("the story's", "title", title, titlePart)
+	const nameProblem = idPartProblem(
+		titleProblem ? "The story's" : "the story's",
+		"name",
+		name,
+		namePart,
+	)
+	const found = [titleProblem, nameProblem].filter((problem) => problem !== undefined)
+	return found.length > 0 ? found.join(" ") : undefined
+}
 
 /**
  * Where a picture, text copy or docs page goes: `file` directly inside `folder`. It refuses a name that
@@ -36,7 +90,7 @@ const ownName = (name: string) => ownPattern.test(name) && name === name.toLower
 export const outputPath = (folder: string, file: string): string => {
 	if (!ownName(file))
 		throw new Error(
-			`tuibook: "${file}" can't name a file: a story's title and name each need a letter or a digit`,
+			`tuibook: "${file}" can't name a file: capture makes only <id>.svg, <id>.txt and <title>.md, in lower-case letters and digits joined by dashes`,
 		)
 	const path = resolve(folder, file)
 	if (dirname(path) !== resolve(folder)) throw new Error(`tuibook: "${file}" leaves ${folder}`)
@@ -66,9 +120,15 @@ const readRecord = (folder: string, files: ReadonlySet<string>): string[] | unde
 	}
 }
 
+/** The record's text: it lists `files`. */
+export const recordText = (files: Iterable<string>) =>
+	`${JSON.stringify({ files: [...new Set(files)].sort() }, null, "\t")}\n`
+
 export interface OutputPlan {
 	/** Each file to write and its text, the record last. */
 	readonly writes: ReadonlyMap<string, string>
+	/** The files the new record lists. */
+	readonly recorded: readonly string[]
 	/** The recorded files that this run doesn't write: those of stories that are gone. */
 	readonly deletes: readonly string[]
 	/** Recorded files this run doesn't write but keeps, because a story failed. */
@@ -93,9 +153,10 @@ export const planOutput = (
 	const old = [...new Set(recorded ?? [])]
 		.filter((name) => !written.has(sameFileKey(name)) && present.has(name))
 		.sort()
-	const record = { files: [...files.keys(), ...(keepOld ? old : [])].sort() }
+	const listed = [...files.keys(), ...(keepOld ? old : [])]
 	return {
-		writes: new Map(files).set(recordName, `${JSON.stringify(record, null, "\t")}\n`),
+		writes: new Map(files).set(recordName, recordText(listed)),
+		recorded: listed,
 		deletes: keepOld ? [] : old,
 		kept: keepOld ? old : [],
 		brokenRecord: recorded === undefined,

@@ -1,3 +1,4 @@
+import * as fs from "node:fs"
 import {
 	lstatSync,
 	mkdirSync,
@@ -11,7 +12,8 @@ import {
 } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import { afterAll, describe, expect, test } from "bun:test"
+import { afterAll, describe, expect, spyOn, test } from "bun:test"
+import { capture } from "../src/capture.ts"
 import { config, list, project, read, run } from "./project.ts"
 
 const dialog = `
@@ -184,6 +186,35 @@ describe("deleting the files of removed stories", () => {
 		rmSync(join(root, "src/hints.stories.tsx"))
 		expect(run(root, "capture").code).toBe(0)
 		expect(list(output(root))).not.toContain("hints.md")
+	})
+
+	test("a file that can't be deleted stays recorded, so that the next run tries again", async () => {
+		const root = captured()
+		rmSync(join(root, "src/hints.stories.tsx"))
+		const stuck = join(output(root), "hints--short.svg")
+		const { rmSync: remove } = fs
+		// In process, so that only this deletion fails: a read-only folder would stop the writes too.
+		const spy = spyOn(fs, "rmSync").mockImplementation((path, options) => {
+			if (path === stuck) throw new Error("not allowed")
+			remove(path, options)
+		})
+		const errors: string[] = []
+		try {
+			const code = await capture({ cwd: root, log: () => {}, error: (line) => errors.push(line) })
+			expect(code).toBe(1)
+		} finally {
+			spy.mockRestore()
+		}
+		expect(errors.join("\n")).toContain(
+			"FAIL couldn't delete docs/stories/hints--short.svg; stories.json still lists it, so the next run tries again:\nError: not allowed",
+		)
+		const files = JSON.parse(read(root, "docs/stories/stories.json")).files
+		expect(files).toContain("hints--short.svg")
+		expect(files).not.toContain("hints--short.txt")
+		const again = run(root, "capture")
+		expect(again.code).toBe(0)
+		expect(again.out).toContain("deleted docs/stories/hints--short.svg")
+		expect(list(output(root))).not.toContain("hints--short.svg")
 	})
 
 	test("a page shared with a file that doesn't load stays as it was", () => {

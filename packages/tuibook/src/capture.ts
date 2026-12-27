@@ -10,9 +10,11 @@ import { pathToFileURL } from "node:url"
 import { openStory, type OpenedStory } from "./open-story.ts"
 import {
 	differences,
+	fileNameProblem,
 	outputPath,
 	planOutput,
 	recordName,
+	recordText,
 	sameFileKey,
 	writeReplacing,
 } from "./output.ts"
@@ -271,7 +273,8 @@ export const capture = async ({
 					if (before !== undefined)
 						throw new CaptureError(`two stories have the id "${id}": ${before} and ${where}`)
 					seen.set(sameFileKey(id), where)
-					outputPath(output, `${id}.svg`)
+					const problem = fileNameProblem(captured.context)
+					if (problem !== undefined) throw new Error(`tuibook: ${problem}`)
 					const page = docsPageName(id)
 					const other = docsPageTitles.get(sameFileKey(page))
 					if (other !== undefined && other.title !== title)
@@ -345,6 +348,8 @@ export const capture = async ({
 				logError(`FAIL couldn't save ${shown(path)}:\n${describeError(error)}`)
 			}
 		}
+		// The record keeps a file that couldn't be deleted, so that a later run tries again.
+		const undeleted: string[] = []
 		for (const name of plan.deletes) {
 			const path = outputPath(output, name)
 			try {
@@ -352,7 +357,10 @@ export const capture = async ({
 				log(`deleted ${shown(path)}`)
 			} catch (error) {
 				failed++
-				logError(`FAIL couldn't delete ${shown(path)}:\n${describeError(error)}`)
+				undeleted.push(name)
+				logError(
+					`FAIL couldn't delete ${shown(path)}; ${recordName} still lists it, so the next run tries again:\n${describeError(error)}`,
+				)
 			}
 		}
 		if (plan.kept.length > 0)
@@ -360,7 +368,7 @@ export const capture = async ({
 				`Kept ${count(plan.kept.length, "old file")} that this run didn't make, because a story failed; a run with none failing deletes them.`,
 			)
 		try {
-			writeReplacing(record, plan.writes.get(recordName)!)
+			writeReplacing(record, recordText([...plan.recorded, ...undeleted]))
 		} catch (error) {
 			failed++
 			logError(`FAIL couldn't save ${shown(record)}:\n${describeError(error)}`)

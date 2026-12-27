@@ -150,6 +150,29 @@ export const Plain = config.meta({ title: "Same", render: () => <text>same</text
 		expect(() => readdirSync(join(root, "docs/stories"))).toThrow()
 	})
 
+	test("a story whose title or name can't name a file fails, saying what to change", () => {
+		const root = project({
+			"stories.config.tsx": config,
+			"src/names.stories.tsx": `
+/** @jsxImportSource @opentui/react */
+import config from "../stories.config.tsx"
+const render = () => <text>x</text>
+export const Turkish = config.meta({ title: "İstanbul İzmir", render }).story({ name: "Plain" })
+export const Signs = config.meta({ title: "!!!", render }).story({ name: "?" })
+export const Fine = config.meta({ title: "Ankara", render }).story({ name: "Plain" })
+`,
+		})
+		const { code, out, err } = run(root, "capture")
+		expect(code).toBe(1)
+		expect(err).toContain(
+			'FAIL src/names.stories.tsx, export Turkish:\nError: tuibook: the story\'s title "İstanbul İzmir" can\'t name a file. File names use the title\'s words in lower case, joined by dashes, which gives "i\u0307stanbul-i\u0307zmir", and U+0307 in that isn\'t a letter or a digit. Change the title to leave out "İ".',
+		)
+		expect(err).toContain(
+			"FAIL src/names.stories.tsx, export Signs:\nError: tuibook: the story's title \"!!!\" has no letter or digit, so it can't name a file. Give the title a letter or a digit. The story's name \"?\" has no letter or digit, so it can't name a file. Give the name a letter or a digit.",
+		)
+		expect(out).toContain("Saved 1 story and 0 docs pages in docs/stories; 2 failed.")
+	})
+
 	test("--theme draws every story in another theme of the config", () => {
 		const root = project({ "stories.config.tsx": config, "src/greeting.stories.tsx": greeting })
 		expect(run(root, "capture", "--theme", "light").code).toBe(0)
