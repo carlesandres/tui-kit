@@ -51,6 +51,8 @@ export type Repo = {
 	packageDirs: () => string[]
 	/** `npm view <spec> <field>`: its output, or undefined when npm answers E404. Throws otherwise. */
 	npmView: (spec: string, field: string) => string | undefined
+	/** The account names `npm owner ls <name>` lists, one per line before each email. Throws on error. */
+	npmOwners: (name: string) => string[]
 }
 
 export type Plan = {
@@ -68,9 +70,9 @@ export type Plan = {
 export const repositoryUrl = "git+https://github.com/carlesandres/tui-kit.git"
 
 /**
- * The npm account that owns every package here. npm prints a lone maintainer's name as it is, and a
- * list in another shape, so a package with any other owner, or more than one, doesn't match. Only a
- * package's owners can change that list, unlike repository.url, which any publisher writes.
+ * The npm account that owns every package here, alone. `npm owner ls` reads the package's owners,
+ * which only its owners can change. Not `npm view <name> maintainers`, which comes from the newest
+ * version's data, and not repository.url, which any publisher writes.
  */
 export const npmOwner = "carlesandres"
 
@@ -186,7 +188,7 @@ const planPackage = (repo: Repo, sha: string, pkg: Releasable, result: Plan) => 
 	// npm answers E404 for an unknown package, and E404 or nothing for an unknown version.
 	const exists = repo.npmView(pkg.name, "name") !== undefined
 	// A name someone else took first: never publish to it or tag its versions as this repo's.
-	if (exists && repo.npmView(pkg.name, "maintainers.name") !== npmOwner) {
+	if (exists && repo.npmOwners(pkg.name).join() !== npmOwner) {
 		result.errors.push(
 			`${pkg.name} on npm is not this repo's package: its only owner is not ${npmOwner}.`,
 		)
@@ -290,6 +292,15 @@ export const gitRepo = (cwd: string): Repo => ({
 		if (view.ok) return view.stdout.trim() || undefined
 		if (view.stderr.includes("E404")) return undefined
 		throw new Error(view.stderr.trim())
+	},
+	npmOwners: (name) => {
+		const owners = run(["npm", "owner", "ls", name])
+		if (!owners.ok) throw new Error(owners.stderr.trim())
+		// Each line is "<name> <email>"; only the names leave this function, so no email is printed.
+		return owners.stdout
+			.split("\n")
+			.filter(Boolean)
+			.map((line) => line.split(" ")[0] ?? "")
 	},
 })
 

@@ -22,8 +22,8 @@ type Package = {
 	changelog?: string | undefined
 	/** Versions on npm; undefined means the package is not on npm at all. */
 	npm?: string[] | undefined
-	/** npm's maintainers.name output for the package; the owner by default. */
-	npmOwners?: string
+	/** The package's owners on npm; the repo's owner alone by default. */
+	npmOwners?: string[]
 	manifest?: Record<string, unknown>
 }
 
@@ -67,9 +67,9 @@ const repo = (
 			const versions = byName(name)?.npm
 			if (versions === undefined) return undefined
 			if (field === "name") return name
-			if (field === "maintainers.name") return byName(name)?.npmOwners ?? npmOwner
 			return version !== undefined && versions.includes(version) ? version : undefined
 		},
+		npmOwners: (name) => byName(name)?.npmOwners ?? [npmOwner],
 	}
 }
 
@@ -204,10 +204,10 @@ describe("plan", () => {
 	})
 
 	test("a name that someone else owns on npm stops the release, and nothing is tagged", () => {
-		// npm's output for one other owner, and for two owners, one of them ours.
 		for (const npmOwners of [
-			"someone",
-			"maintainers[0].name = 'someone'\nmaintainers[1].name = 'carlesandres'",
+			["someone"],
+			["someone", "carlesandres"],
+			["carlesandres", "someone"],
 		]) {
 			const taken = { ...bumped("0.1.0", ["0.1.0"]), npmOwners }
 			const result = plan(repo(unchanged("0.2.0"), taken), sha)

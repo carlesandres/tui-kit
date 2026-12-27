@@ -278,8 +278,10 @@ jobs:
           for attempt in $(seq "${attempts}"); do
             if [ "$(npm view "${NAME}@${VERSION}" version 2>/dev/null)" = "${VERSION}" ]; then
               # Only this repo's package: a name someone else took must never get this repo's tags.
-              # npm prints a lone maintainer as a bare name, so any other owner, or a second one, fails.
-              [ "$(npm view "${NAME}" maintainers.name)" = carlesandres ] ||
+              # npm owner ls reads the package's owners ("<name> <email>" lines, never printed here);
+              # carlesandres must be the only one. An npm error stops the step with npm's own message.
+              owners="$(npm owner ls "${NAME}")"
+              [ "$(wc -l <<< "${owners}")" = 1 ] && [ "${owners%% *}" = carlesandres ] ||
                 { echo "::error title=Not this repo's package::${NAME} on npm has an owner besides carlesandres"; exit 1; }
               echo "${NAME}@${VERSION} is on npm."
               exit 0
