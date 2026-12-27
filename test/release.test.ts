@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs"
 import { describe, expect, test } from "bun:test"
 import {
 	gitRepo,
@@ -389,4 +390,12 @@ describe("this repo", () => {
 			if (manifest.private !== true) expect(manifestProblems(pkg, manifest)).toEqual([])
 		}
 	})
+})
+
+// release.yml runs it before installing anything, with Bun's auto-install off.
+test("dev/release.ts imports only Node's built-in modules", () => {
+	const source = readFileSync(new URL("../dev/release.ts", import.meta.url), "utf8")
+	const imports = [...source.matchAll(/^import .* from "([^"]+)"/gm)].map((match) => match[1])
+	expect(imports.length).toBeGreaterThan(0)
+	expect(imports.filter((name) => !name?.startsWith("node:"))).toEqual([])
 })

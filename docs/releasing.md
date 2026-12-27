@@ -97,7 +97,7 @@ For tuibook, in this order:
    npm publish ./tuibook-0.1.0.tgz --access public --provenance=false --ignore-scripts
    ```
 
-   `--provenance=false` is needed because the package asks for provenance, which npm can only make in CI. The publish job's other checks on the tarball (its type files, and the rest of what it holds) ran in that run's `pack:check`.
+   `--provenance=false` is needed because the package asks for provenance, which npm can only make in CI. The publish job's other checks on the tarball (its type files, and the rest of what it holds) ran in that run's `pack:check`. If `npm publish` says the version exists already, or npm emails you that someone added you as an owner of tuibook, stop and don't rerun the tag job: someone else published it, and the name is not ours.
 5. **Carles: rerun the failed jobs** of that run. "Tag tuibook@0.1.0" finds 0.1.0 on npm and creates the tag and the GitHub Release.
 6. **Carles: on npmjs.com**, in tuibook's Settings → Publishing access, choose "Require two-factor authentication and disallow tokens".
 7. **Carles: Trusted Publishing, with the second version.** When the next tuibook version pull request is ready to merge, set up the Trusted Publisher in tuibook's Settings on npmjs.com: GitHub Actions, user `carlesandres`, repository `tui-kit`, workflow filename `release.yml`, environment `npm`, and under "Allowed actions" allow `npm publish`. Or from a terminal: `npm trust github tuibook --file release.yml --repository carlesandres/tui-kit --environment npm --allow-publish`.

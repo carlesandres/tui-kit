@@ -112,9 +112,10 @@ jobs:
 
       # Writes two lists: the versions to pack, and the versions to tag. Any problem with any package
       # fails this step, so nothing is released from a commit that looks wrong.
+      # Before any install, so --no-install: Bun would otherwise fetch a bare import by itself.
       - name: Find the versions to release
         id: plan
-        run: bun dev/release.ts plan
+        run: bun --no-install dev/release.ts plan
 
       - if: steps.plan.outputs.pack != '[]'
         run: bun install --frozen-lockfile --ignore-scripts
