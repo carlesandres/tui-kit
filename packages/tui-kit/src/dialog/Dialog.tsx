@@ -69,21 +69,26 @@ const Rule = ({ color }: { readonly color: RGBA }) => (
 	<box border={["top"]} borderStyle="single" borderColor={color} height={1} flexShrink={0} />
 )
 
-/** The title, bold, then ` · ` and the detail. */
+/** The title, bold, then ` · ` and the detail. None of it can be selected with the mouse. */
 const TitleText = ({ title, detail }: { readonly title: string; readonly detail: string }) => {
 	const theme = dialogColors()
 	return (
 		<>
-			<text fg={theme.text.base} attributes={TextAttributes.BOLD} wrapMode="none">
+			<text
+				fg={theme.text.base}
+				attributes={TextAttributes.BOLD}
+				wrapMode="none"
+				selectable={false}
+			>
 				{title}
 			</text>
 			{detail && (
-				<text fg={theme.text.muted} wrapMode="none">
+				<text fg={theme.text.muted} wrapMode="none" selectable={false}>
 					{DETAIL_SEPARATOR}
 				</text>
 			)}
 			{detail && (
-				<text fg={theme.text.base} wrapMode="none">
+				<text fg={theme.text.base} wrapMode="none" selectable={false}>
 					{detail}
 				</text>
 			)}
@@ -161,9 +166,13 @@ export const Dialog = ({
 							flexDirection="row"
 							backgroundColor={theme.background.base}
 						>
-							<text wrapMode="none"> </text>
+							<text wrapMode="none" selectable={false}>
+								{" "}
+							</text>
 							<TitleText title={fittedTitle} detail={fittedDetail} />
-							<text wrapMode="none"> </text>
+							<text wrapMode="none" selectable={false}>
+								{" "}
+							</text>
 						</box>
 					)
 				) : (
