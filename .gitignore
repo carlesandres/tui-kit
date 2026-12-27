@@ -18,5 +18,5 @@ node_modules/
 .idea/
 .vscode/
 
-# type files made when packing (packages/tui-kit/dev/build-types.ts)
-packages/tui-kit/dist/
+# type files made when packing (each package's dev/build-types.ts)
+packages/*/dist/

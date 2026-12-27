@@ -8,6 +8,8 @@ The decisions behind tui-kit and the reason for each. This document replaces ADR
 
 **Why:** the kit holds proven shared code, not guesses about what an app might want.
 
+Tools for developing and documenting components don't need two apps, because no app installs them.
+
 ## One component at a time
 
 **Choice:** both apps use a component before work on the next one starts. The order is a dialog with a helper that shortens text by screen width, then shortcut hints, then a one-line text input.

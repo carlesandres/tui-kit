@@ -43,10 +43,23 @@ jobs:
       - name: Test
         run: bun run test
 
-      # Packs the kit as the release does and checks the tarball from a throwaway app
-      # (packages/tui-kit/dev/check-pack.ts). It uses the runner's own npm.
-      - name: Check the package
-        run: bun run --cwd packages/tui-kit pack:check
+      # Packs each package in the workspace as a release would and checks its tarball from a
+      # throwaway project (each package's dev/check-pack.ts), so a new package needs no change here.
+      # It goes on after a failure, so every package reports, and fails if any failed or has no
+      # pack:check script. It uses the runner's own npm.
+      - name: Check the packages
+        run: |
+          set -euo pipefail
+          failed=0
+          for dir in packages/*/; do
+            echo "::group::pack:check in ${dir}"
+            if ! bun run --cwd "${dir}" pack:check; then
+              echo "::error title=pack:check failed::${dir}"
+              failed=1
+            fi
+            echo "::endgroup::"
+          done
+          exit "${failed}"
 
   # GitHub does not count checks from a run that workflow_dispatch started toward a pull request's
   # required checks, so on the version pull request's branch this job posts the Checks job's result
