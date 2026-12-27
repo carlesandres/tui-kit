@@ -1,6 +1,6 @@
 {
 	"name": "@carlesandres/tui-kit",
-	"version": "0.1.0",
+	"version": "0.2.0",
 	"description": "Shared OpenTUI theme code and components for Bun terminal apps, coloured by opencode V2 themes",
 	"keywords": ["opentui", "tui", "terminal", "bun", "theme", "opencode", "dialog", "react"],
 	"homepage": "https://github.com/carlesandres/tui-kit/tree/main/packages/tui-kit#readme",
