@@ -100,6 +100,12 @@ The third is reliable on 0.9.17: it uses only OpenTUI's public interface (`keyIn
 
 **Why:** house is public, so anything it depends on must be installable by anyone. A published version replaces the copy script, the pinned commit and the check in each app, and provenance shows the commit and workflow each version was built from. This replaces keeping the kit private, with copies in each app. One workflow for both packages keeps one set of release rules and one npm environment, and a version pull request that changes only one package releases only that one. The kit's tags stay as they were, so apps and links to them don't change. npm accepts a Trusted Publisher only for a package that already exists, which is why a first version needs a person.
 
+## Docs-only pull requests skip the checks
+
+**Choice:** when a pull request changes only Markdown at the root or in `docs/` (not `docs/stories/`), the CI job "Checks" still runs and passes, but skips installing, the type check, the tests and `pack:check`. It decides by comparing GitHub's test merge of the pull request with its base, and anything it can't be sure of runs everything: a push to `main`, a run started by hand, the version pull request, any other file, or a failure of the check itself. `.github/workflows/ci.yml` holds the list and its reasons.
+
+**Why:** docs pull requests can be merged as soon as they are read, without waiting for checks that can't fail on them. Skipping steps rather than the job keeps the "Checks" that `main` requires. The test merge lists exactly what merging would change, whatever the branch's history, and a change of base starts a new run, so a stacked docs pull request can't carry untested code to `main`. `LICENSE` and `docs/stories/` are not docs here, because tests read them.
+
 ## TypeScript source and type files, Bun only
 
 **Choice:** the package ships the kit's source as it is: TypeScript, plus JavaScript where the code is copied from opencode or is an oxlint plugin. Bun runs it; Node can't. The only generated part is the type files (`.d.ts`) in `dist/types/`, written from the source each time the package is packed, and never committed.
