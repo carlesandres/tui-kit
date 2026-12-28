@@ -191,3 +191,4 @@ The third is reliable on 0.9.17: it uses only OpenTUI's public interface (`keyIn
 **Choice:** no theme standard, theme checker, theme grades or theme collection for now.
 
 **Why:** sharing components between two apps needs none of them. The 33 themes the kit holds are not such a collection: they are opencode's own themes, unchanged, which both apps already shipped.
+
