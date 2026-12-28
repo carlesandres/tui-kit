@@ -3,6 +3,9 @@ name: CI
 on:
   # No branch filter: stacked pull requests, whose base is another branch, are checked too.
   pull_request:
+    # edited too: changing a pull request's base starts no other run, and the docs-only result of
+    # a stacked pull request must not stand once its base is main.
+    types: [opened, synchronize, reopened, edited]
   push:
     branches: [main]
   # release.yml starts it on the version pull request, which gets no pull_request run.
@@ -40,6 +43,7 @@ jobs:
         env:
           EVENT_NAME: ${{ github.event_name }}
           HEAD_REF: ${{ github.head_ref }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           set -euo pipefail
@@ -59,9 +63,13 @@ jobs:
 
           # Diffing the test merge against its first parent, the base, lists exactly what merging
           # the pull request changes, without the base's newer commits and whatever the branch's
-          # history looks like. That holds only if the checkout is the merge of the head commit.
+          # history looks like. That holds only if the checkout is the merge of the head commit
+          # into the base's newest commit; GitHub may not have remade it yet after a change of base.
           if [ "$(git rev-parse HEAD^2 2>/dev/null)" != "${HEAD_SHA}" ]; then
             run_everything "the checkout is not the test merge of the pull request's head commit"
+          fi
+          if [ "$(git rev-parse HEAD^1 2>/dev/null)" != "${BASE_SHA}" ]; then
+            run_everything "the checkout is not the test merge into the base's newest commit"
           fi
           # --no-renames lists both ends of a move, so moving a code file into docs/ is not docs.
           changed=$(git diff --name-only --no-renames HEAD^1 HEAD)
@@ -69,13 +77,14 @@ jobs:
             run_everything "the pull request changes no files"
           fi
 
-          # The docs list: the Markdown files at the root, and docs/ except docs/stories, which the
-          # tests compare with the stories. LICENSE is not on it: a test compares it with the
-          # package's copy. git quotes an unusual name ("..."), which then matches nothing here.
+          # The docs list: the Markdown files at the root and in docs/, except docs/stories, which
+          # the tests compare with the stories. LICENSE is not on it: a test compares it with the
+          # package's copy. A new test or tool that reads a file on this list must take it off.
+          # git quotes an unusual name ("..."), which then matches nothing here.
           is_docs() {
             case "$1" in
               docs/stories/*) return 1 ;;
-              docs/*) return 0 ;;
+              docs/*.md) return 0 ;;
               */*) return 1 ;;
               *.md) return 0 ;;
               *) return 1 ;;
