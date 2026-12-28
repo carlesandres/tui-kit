@@ -53,7 +53,7 @@ The kit's stories are drawn with tuibook, a development dependency of the kit. `
 
 Apps install the package from npm at an exact version (`bun add --exact @carlesandres/tui-kit`), and update it on purpose. It ships `src/` as it is, the type files in `dist/types/`, the README and the licences, and nothing else. `dev/build-types.ts` writes the type files: npm runs it before packing (`prepack`), and the release runs it itself, because it packs with `--ignore-scripts`.
 
-`bun run --cwd packages/tui-kit pack:check` (`dev/check-pack.ts`) packs the kit as the release does and checks the tarball from outside the repo: its files, then a throwaway app that installs it, runs it with Bun, draws the dialog and closes it with Esc, type-checks against its type files under stricter settings than the kit's and without `allowImportingTsExtensions`, and loads the lint rule. CI runs it on every pull request.
+`bun run --cwd packages/tui-kit pack:check` (`dev/check-pack.ts`) packs the kit as the release does and checks the tarball from outside the repo: its files, then a throwaway app that installs it, runs it with Bun, draws the dialog and closes it with Esc, type-checks against its type files under stricter settings than the kit's and without `allowImportingTsExtensions`, and loads the lint rule. CI runs it on every pull request that changes more than docs.
 
 ## Development
 
